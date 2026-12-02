@@ -1,0 +1,158 @@
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#17191d;color:#eee8dc;font:16px/1.4 "Trebuchet MS",system-ui,sans-serif;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hide{display:none!important}
+h1,h2{font:900 clamp(38px,9vw,68px)/.98 Impact,"Arial Black",sans-serif;color:#d6382b;text-shadow:0 3px 0 #240d0b,0 7px 18px #000; margin:0 0 10px;letter-spacing:1.5px}
+h2{font-size:clamp(30px,7vw,48px)}
+button{font:inherit;font-weight:800;color:#eee8dc;background:linear-gradient(#4a4d50,#292c30);border:2px solid #888078;border-radius:8px;padding:11px 24px;cursor:pointer;box-shadow:0 3px 0 #111}
+button:disabled{opacity:.4}
+button:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #111}
+button.primary{background:linear-gradient(#a72d25,#681b19);border-color:#d17a58}
+.scr{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:11px;background:linear-gradient(135deg,rgba(13,16,20,.92),rgba(25,17,16,.9));padding:22px 18px;text-align:center;overflow:auto}
+.scr p{max-width:510px;margin:0 0 8px;color:#d0cbc2}
+.scr small{opacity:.66;max-width:520px}
+.eyebrow{font-size:11px;font-weight:900;letter-spacing:3px;color:#d4a66a;margin-bottom:4px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;width:min(480px,100%);padding:9px 0;border-bottom:1px solid #4a4540;text-align:left}
+.row b{color:#e9b44c}
+.row button{min-width:108px;padding:8px 12px}
+.row .desc{font-size:11px;color:#aaa39a;display:block}
+#hud{position:fixed;top:calc(var(--view-top, 0px) + max(8px,env(safe-area-inset-top)));left:10px;right:10px;display:flex;gap:10px;align-items:center;pointer-events:none;font-weight:800;text-shadow:0 1px 3px #000;flex-wrap:wrap}
+#hud .meter{display:flex;align-items:center;gap:5px;font-size:10px;letter-spacing:.5px}
+#hud i{display:block;width:clamp(48px,11vw,88px);height:9px;background:#0009;border:1px solid #b4a28b;border-radius:5px;overflow:hidden}
+#hud b{display:block;height:100%;width:100%;background:#bc4c38;transition:width .08s linear}
+#hud #fu{background:#d99a45}#hud #bo{background:#4da5c9}
+#hud #am,#hud #di,#hud #sp{font-size:12px;white-space:nowrap}
+#hud #di{margin-left:auto;font-size:18px}
+#hud #threat{font-size:10px;color:#ffb34f;border:1px solid #a65e2b;border-radius:4px;padding:2px 5px;white-space:nowrap}
+#pa{pointer-events:auto;padding:4px 10px;min-width:34px}
+#ctl{position:fixed;inset:auto 0 calc(var(--view-bottom, 0px) + max(10px,env(safe-area-inset-bottom))) 0;display:flex;justify-content:space-between;align-items:flex-end;padding:0 12px;pointer-events:none}
+#ctl .L,#ctl .R{display:flex;gap:8px;align-items:flex-end}
+.b{pointer-events:auto;touch-action:none;width:58px;height:58px;padding:0;border-radius:50%;background:#202329a8;border:2px solid #ffffff66;font-size:25px;box-shadow:0 2px 8px #0008}
+.b.s{width:48px;height:48px;font-size:10px}
+.b.fire{border-color:#d18b62;color:#ffd6b1}
+.b.big{width:76px;height:76px;font-size:14px}
+.setting{display:flex;align-items:center;justify-content:space-between;gap:18px;width:min(440px,100%);padding:9px 0;border-bottom:1px solid #4b4540;text-align:left}
+.setting span{font-weight:700}.setting small{display:block;color:#aaa;font-size:11px}
+.toggle{min-width:78px;padding:7px 10px}
+@media(max-width:520px){#hud{gap:6px}#hud .meter{gap:3px}#hud i{width:48px}#hud #am,#hud #sp{font-size:10px}#hud #di{font-size:15px}.b{width:52px;height:52px}.b.big{width:68px;height:68px}.b.s{width:43px;height:43px;font-size:9px}#ctl .L,#ctl .R{gap:5px}}
+
+/* Geliştirilmiş garaj ve rota ekranları */
+#garage,#map{justify-content:flex-start;padding:18px 14px 24px;gap:10px}
+.garage-wrap,.map-wrap{width:min(920px,100%);margin:auto;display:flex;flex-direction:column;gap:12px;text-align:left}
+.garage-head,.map-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.garage-head h2,.map-head h2{margin:0}
+.credit-pill,.condition-pill{border:1px solid #8d7658;background:#282725;padding:7px 12px;border-radius:8px;font-weight:900;color:#f0c477;white-space:nowrap}
+.garage-hero{display:grid;grid-template-columns:minmax(180px,1fr) minmax(170px,.8fr);gap:12px;background:linear-gradient(135deg,#34383b,#171a1d);border:1px solid #65605a;border-radius:14px;padding:14px;box-shadow:0 8px 24px #0006}
+.garage-visual{min-height:142px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 65%,#6a6b5d55,transparent 66%),linear-gradient(#303b43,#1c2023);border-radius:10px}
+.garage-visual:after{content:"";position:absolute;left:8%;right:8%;bottom:23px;height:2px;background:#b8a17a66;box-shadow:0 5px 0 #0008}
+.garage-car{position:relative;width:min(330px,95%);height:92px;z-index:1;filter:drop-shadow(0 12px 7px #000a)}
+.garage-car .body{position:absolute;left:9%;right:7%;bottom:25px;height:38px;border:2px solid #202426;background:linear-gradient(#aeb9bb,var(--paint,#7c8585) 35%,#4d5558);clip-path:polygon(0 48%,10% 17%,27% 8%,67% 8%,82% 27%,100% 48%,98% 91%,0 91%);border-radius:8px}
+.garage-car .glass{position:absolute;left:34%;top:15px;width:38%;height:29px;background:linear-gradient(120deg,#a9d6df,#465d68);clip-path:polygon(14% 0,83% 0,100% 100%,0 100%);border:2px solid #171b1e}
+.garage-car .roof{position:absolute;left:33%;top:12px;width:43%;height:6px;background:#22292c;border-radius:4px}
+.garage-car .wheel{position:absolute;bottom:10px;width:32px;height:32px;border:6px solid #101214;background:#7a8486;border-radius:50%;box-shadow:inset 0 0 0 2px #24292b}
+.garage-car .wheel.a{left:19%}.garage-car .wheel.b{right:15%}
+.garage-car .bumper{position:absolute;right:2%;bottom:31px;width:24px;height:9px;background:#b3b9b6;border-radius:3px}
+.garage-stats{display:flex;flex-direction:column;justify-content:center;gap:8px}
+.stat-line{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:#d5d0c7}
+.stat-line b{font-size:13px;color:#f4ce88}
+.mini-bar{height:7px;background:#080a0b;border:1px solid #69645d;border-radius:8px;overflow:hidden;flex:1;max-width:140px}
+.mini-bar i{display:block;height:100%;background:linear-gradient(90deg,#bd4935,#e1b35e)}
+.garage-section{display:flex;flex-direction:column;gap:8px}
+.section-title{display:flex;align-items:center;justify-content:space-between;color:#e6c58a;font-weight:900;letter-spacing:1px;font-size:12px}
+.shop-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.shop-card{background:linear-gradient(145deg,#343638,#202326);border:1px solid #625d55;border-radius:10px;padding:10px;text-align:left;min-width:0}
+.shop-card b{display:block;font-size:13px;color:#f0e9dc}
+.shop-card small{display:block;min-height:28px;font-size:10px;color:#b6b1a9;margin:4px 0}
+.shop-card .level{color:#dfb86d;font-size:11px;font-weight:900}
+.shop-card button{width:100%;padding:7px 4px;font-size:11px;margin-top:6px}
+.paint-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;background:#25282a;border:1px solid #504d48;border-radius:10px;padding:9px}
+.paint-swatch{width:31px;height:31px;border-radius:50%;padding:0;border:3px solid #a69b87;box-shadow:0 1px 3px #0008}
+.paint-swatch.selected{outline:2px solid #f6d28a;outline-offset:2px}
+.garage-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding-top:5px}
+.garage-actions button{min-width:130px}
+.map-summary{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#292b2d;border:1px solid #615b53;border-radius:10px;padding:12px;font-size:12px}
+.route-box{position:relative;padding:18px 12px 14px;background:linear-gradient(135deg,#303438,#1b1e20);border:1px solid #5c5953;border-radius:14px;overflow:hidden}
+.route-track{position:absolute;left:6%;right:6%;top:49px;height:7px;border-radius:8px;background:#101214;border:1px solid #777064}
+.route-progress{height:100%;background:linear-gradient(90deg,#d3a35e,#8fc5ca);border-radius:8px;width:0%}
+.route-nodes{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.route-node{text-align:center;display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0}
+.route-node .dot{width:20px;height:20px;border-radius:50%;border:3px solid #8a7e6c;background:#272a2c;box-shadow:0 0 0 4px #17191c;z-index:1}
+.route-node.done .dot{background:#d6b16f;border-color:#f3d397}.route-node.current .dot{background:#87c0c9;border-color:#d4fbff;box-shadow:0 0 0 4px #17191c,0 0 14px #8ad5e3}
+.route-node b{font-size:10px;line-height:1.15}.route-node small{font-size:9px;color:#aaa39a;line-height:1.15}
+.map-legend{font-size:11px;color:#c6c0b6;margin-top:12px}
+.map-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+@media(max-width:620px){.garage-hero{grid-template-columns:1fr}.garage-visual{min-height:115px}.shop-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.shop-card small{min-height:24px}.route-node b{font-size:8px}.route-node small{font-size:8px}.route-node .dot{width:17px;height:17px}.route-track{top:47px}.garage-wrap,.map-wrap{gap:9px}}
+#hud #zone{font-size:9px;color:#e2c28b;letter-spacing:.4px;max-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:520px){#hud #zone{font-size:8px;max-width:82px}}
+.damage-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;background:#25282a;border:1px solid #504d48;border-radius:10px;padding:10px 12px}
+.damage-grid .part-stat{border-bottom:1px solid #45484a;padding:5px 0;font-size:11px}
+.damage-grid .part-stat b{min-width:42px;text-align:right;font-size:11px}
+@media(max-width:520px){.damage-grid{grid-template-columns:1fr 1fr;gap:2px 8px;padding:8px}.damage-grid .part-stat{font-size:10px}.damage-grid .mini-bar{max-width:70px}}
+.garage-car .hood{position:absolute;right:5%;bottom:34px;width:27%;height:19px;background:linear-gradient(#b4bec0,var(--paint,#7c8585));clip-path:polygon(0 0,80% 8%,100% 100%,0 100%);border-bottom:2px solid #262b2d}
+
+/* Saha kalitesi güncellemesi: keskin HUD, dokunsal kontroller ve derinlik. */
+:root{color-scheme:dark;--steel:#aeb9b5;--amber:#dfb56f;--cyan:#8ecbd7;--red:#d95645}
+body{background:#090d11}
+.scr{background:radial-gradient(ellipse at 50% 35%,#283039bb 0%,#10161df2 52%,#080b0ff7 100%);backdrop-filter:blur(3px)}
+.scr:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.22;background:repeating-linear-gradient(0deg,transparent 0 42px,#c3d1d011 43px,#c3d1d011 44px),linear-gradient(115deg,transparent 0 38%,#d5b47a10 38.2%,transparent 38.6% 100%)}
+.scr>*{position:relative;z-index:1}
+#menu h1{font-size:clamp(46px,11vw,78px);letter-spacing:3px;color:#d9ddd8;background:linear-gradient(180deg,#fff9e9 0%,#bcc6c2 48%,#727f80 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 5px 0 #111a20) drop-shadow(0 12px 18px #000)}
+#menu .eyebrow{color:#dfb56f}
+.scr p{color:#d6dcd7;text-shadow:0 1px 5px #000}
+button{border:1px solid #7d8988;border-radius:9px;background:linear-gradient(180deg,#3e4b50,#202a30);box-shadow:inset 0 1px #ffffff22,0 4px 0 #0a0e11,0 8px 16px #0005;transition:filter .14s,transform .12s,border-color .14s}
+button:hover:not(:disabled){filter:brightness(1.13);border-color:#c2c9bc}
+button.primary{background:linear-gradient(180deg,#b64b3e,#742b28);border-color:#d38a69;box-shadow:inset 0 1px #ffffff30,0 4px 0 #351714,0 9px 18px #0007}
+#hud{gap:7px;align-items:center}
+#hud .meter,#hud #am,#hud #zone,#hud #di,#hud #sp,#pa{background:linear-gradient(180deg,#10191fdc,#080e13db);border:1px solid #b4c5c344;border-radius:8px;padding:5px 7px;box-shadow:0 3px 12px #0007,inset 0 1px #ffffff0a;backdrop-filter:blur(7px)}
+#hud .meter{padding:5px 7px}
+#hud .meter span{color:#c8d1cd;font-size:9px;letter-spacing:.7px}
+#hud i{height:8px;border:1px solid #d5d4c355;background:#030608;border-radius:20px}
+#hud b{border-radius:20px;background:linear-gradient(90deg,#9e3e36,#ec8b59);box-shadow:0 0 8px #d75b48aa}
+#hud #fu{background:linear-gradient(90deg,#b17c39,#f0cd73);box-shadow:0 0 8px #e3ae57aa}
+#hud #bo{background:linear-gradient(90deg,#317a9a,#9de4ef);box-shadow:0 0 8px #66c5e4aa}
+#hud #di{color:#f5e7c9;border-color:#e7ca8955;font-variant-numeric:tabular-nums}
+#hud #sp{color:#d7e2e1;font-variant-numeric:tabular-nums}
+#hud #am{color:#e0d3b8;font-size:10px}
+#pa{pointer-events:auto;padding:3px 10px;min-width:36px;border-color:#c3d1d166}
+#ctl .L,#ctl .R{gap:7px}
+.b{border:1.5px solid #c5d4d266;background:linear-gradient(145deg,#293941d9,#10181edc);box-shadow:inset 0 1px #ffffff24,0 5px 14px #0009,0 0 0 2px #05080a66;color:#e9eee9;backdrop-filter:blur(5px);font-size:24px}
+.b.s{font-size:10px;letter-spacing:.4px}
+.b.fire{border-color:#d9926d;color:#ffd8ba;background:linear-gradient(145deg,#583a36dd,#1c1718e8)}
+.b.big{border-color:#d3bc83;background:linear-gradient(145deg,#85704add,#34291fef);color:#fff1d2}
+.b.pressed,.b:active{transform:translateY(2px) scale(.97);filter:brightness(1.3);box-shadow:inset 0 2px 8px #0008,0 1px 3px #0008}
+#zone{color:#f0d49d!important}
+#garage,#map{background:radial-gradient(ellipse at 50% 0%,#29333a,#11171c 54%,#090d10)}
+.garage-hero{background:linear-gradient(135deg,#3c474a,#131b20);border-color:#9aa49a55;box-shadow:0 10px 28px #0008,inset 0 1px #ffffff12}
+.garage-visual{background:radial-gradient(ellipse at 50% 85%,#a38a5a55,transparent 60%),linear-gradient(155deg,#42515a,#182127 72%);border:1px solid #b5c0bb33}
+.shop-card{background:linear-gradient(145deg,#384347,#1a2227);border-color:#8c989344;box-shadow:inset 0 1px #ffffff0d,0 4px 12px #0004}
+.credit-pill,.condition-pill{border-color:#c6a66b77;background:linear-gradient(180deg,#383429,#24231f);box-shadow:inset 0 1px #ffffff13}
+.route-box{background:linear-gradient(145deg,#344147,#151d22);border-color:#9da9a255}
+.setting{border-color:#8b969633}
+.toggle{min-width:82px}
+button:focus-visible{outline:2px solid #e6c37d;outline-offset:3px}
+@media(max-width:520px){#hud{gap:4px;left:6px;right:6px}#hud .meter,#hud #am,#hud #zone,#hud #di,#hud #sp{padding:4px 5px}#hud .meter span{font-size:8px}#ctl{padding:0 7px}#ctl .L,#ctl .R{gap:4px}.b{width:49px;height:49px}.b.big{width:64px;height:64px}.b.s{width:41px;height:41px;font-size:9px}}
+
+/* Portre telefonlarda 16:9 oyun penceresine sığan kompakt kumanda düzeni. */
+@media (orientation:portrait) and (max-width:700px){
+  #hud{flex-wrap:nowrap;gap:2px;left:4px;right:4px;align-items:center;}
+  #hud .meter{gap:2px;padding:3px 4px;min-width:0;}
+  #hud .meter span{font-size:7px;letter-spacing:0;}
+  #hud i{width:24px;height:6px;}
+  #hud #am{font-size:8px;padding:3px 4px;}
+  #hud #zone{display:none!important;}
+  #hud #di{font-size:13px;padding:3px 5px;margin-left:auto;}
+  #hud #sp{font-size:8px;padding:3px 4px;}
+  #pa{min-width:27px;padding:2px 6px;font-size:13px;}
+  #ctl{padding-left:5px;padding-right:5px;}
+  #ctl .L,#ctl .R{gap:4px;}
+  .b{width:38px;height:38px;font-size:15px;border-width:1px;}
+  .b.s{width:34px;height:34px;font-size:7px;letter-spacing:0;}
+  .b.big{width:49px;height:49px;font-size:10px;}
+  .b.fire{font-size:7px;}
+}
+.garage-car-svg{position:relative;z-index:1;width:min(490px,100%);height:auto;max-height:150px;overflow:visible;filter:drop-shadow(0 12px 9px #000b)}
+@media(max-width:620px){.garage-car-svg{max-height:142px}}
+@media(max-width:620px){.route-box{overflow:hidden}.route-track{display:none}.route-nodes{display:flex;gap:14px;overflow-x:auto;overflow-y:hidden;padding:3px 2px 11px;scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:#9a8660 #182025}.route-node{flex:0 0 108px;scroll-snap-align:start;gap:8px}.route-node b{font-size:10px;line-height:1.2;min-height:24px}.route-node small{font-size:9px;line-height:1.35}.route-node .dot{width:19px;height:19px}.map-legend{margin-top:9px}}
+
+button:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}

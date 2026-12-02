@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#17191d">
+<meta name="description" content="Çelik Yol — taktik sürüş, devriyeler, gölge ajanları ve zorlu arazi. İnternet olmadan da oyna.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Çelik Yol</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<noscript><p style="padding:24px;color:#eee">Çelik Yol çalışmak için JavaScript gerektirir.</p></noscript>
+<canvas id="c" aria-label="Çelik Yol oyun alanı"></canvas>
+
+<div id="hud" class="hide">
+  <div class="meter"><span>ARAÇ</span><i><b id="hp"></b></i></div>
+  <div class="meter"><span>YAKIT</span><i><b id="fu"></b></i></div>
+  <div class="meter nitro"><span>NİTRO</span><i><b id="bo"></b></i></div>
+  <span id="am">Atış 0</span><span id="zone">SANAYİ HATTI</span><span id="threat" class="hide">KAPI TEHDİDİ</span>
+  <span id="di">0 m</span><span id="sp">0 km/s</span>
+  <button id="pa" aria-label="Duraklat">Ⅱ</button>
+</div>
+
+<div id="ctl" class="hide">
+  <div class="L">
+    <button class="b" data-k="tl" aria-label="Aracı geriye yatır">↶</button>
+    <button class="b" data-k="tr" aria-label="Aracı öne yatır">↷</button>
+  </div>
+  <div class="R">
+    <button class="b s" data-k="brake">FREN</button>
+    <button class="b s fire" data-k="fire">ATEŞ</button>
+    <button class="b" data-k="boost">NİTRO</button>
+    <button class="b big" data-k="gas">GAZ</button>
+  </div>
+</div>
+
+<div id="menu" class="scr">
+  <div class="eyebrow">ARCADE ARAÇ HAYATTA KALMA</div>
+  <h1>ÇELİK YOL</h1>
+  <p>Devriyeleri aş. Ajanları kapından uzak tut. Aracını parça parça kaybetmeden mümkün olduğunca ilerle.</p>
+  <button id="play" class="primary">OPERASYONA ÇIK</button>
+  <button id="gar">GARAJ</button>
+  <button id="mapBtn">YOL HARİTASI</button>
+  <button id="opts">AYARLAR</button>
+  <small>Klavye: ↑ gaz · ↓ fren · ←/→ denge · Shift nitro · Boşluk atış</small>
+</div>
+<div id="garage" class="scr hide"></div>
+<div id="map" class="scr hide"></div>
+<div id="settings" class="scr hide"></div>
+<div id="over" class="scr hide"></div>
+<div id="pause" class="scr hide">
+  <div class="eyebrow">OPERASYON DURAKLATILDI</div>
+  <h2>ARA VERİLDİ</h2>
+  <button id="resume" class="primary">DEVAM ET</button>
+  <button id="pauseMap">HARİTA</button>
+  <button id="quit">ANA MENÜ</button>
+</div>
+
+<script src="js/audio.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/game.js"></script>
+<script>if ("serviceWorker" in navigator && location.protocol !== "file:") addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
+</body>
+</html>
