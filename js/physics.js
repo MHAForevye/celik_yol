@@ -1,115 +1,116 @@
-// Çelik Yol — süspansiyonlu arazi fiziği. Birimler piksel, y aşağı doğru.
+// Çelik Yol — ızgaradan derlenen rijit gövde, çoklu tekerlek ve köşe teması fiziği.
 (function (g) {
-  const G = 900, R = 14, K = 82, C = 9, I = 1550;
+  'use strict';
+  const G = 900, SPRING = 220, DAMP = 68;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
-
-  // Bölge aralarında inişli çıkışlı yol, belirgin rampalar ve iniş cepleri.
-  function T(x) {
-    const f = sm(300, 3000, x);
-    let y = 420 + f * (Math.sin(x * 0.004) * 55 + Math.sin(x * 0.0113 + 1) * 22 + Math.sin(x * .021) * 7);
-    const k = Math.round((x - 2600) / 2100);
-    if (k >= 0) {
-      const d = x - (2600 + k * 2100);
-      y -= 60 * sm(-300, -30, d) * (1 - sm(-30, 30, d));
-    }
-    if (x > 350) {
-      const d = ((x - 350) % 1800 + 1800) % 1800;
-      // Rampa çıkışı ve yumuşak iniş.
-      y -= 72 * sm(620, 780, d) * (1 - sm(930, 1090, d));
-      // Rampanın sonundaki alçak iniş cebi.
-      y += 23 * sm(1120, 1190, d) * (1 - sm(1320, 1400, d));
-    }
+  function T(x, level) {
+    // Tohumlu ama sürüşü cezalandırmayan arazi: yumuşak tepeler, uzun rampalar ve kısa tümsekler.
+    const seed = level?.seed || 0, hills = level?.terrain?.hills || 1;
+    const phase = seed * .00017;
+    let y = 420
+      + Math.sin(x * .0028 + phase) * 25 * hills
+      + Math.sin(x * .0062 + 1 + phase) * 10 * hills
+      + Math.sin(x * .0125 + phase * 2) * 3.5 * hills;
+    const d = ((x - 300) % 2100 + 2100) % 2100;
+    y -= 34 * sm(400, 700, d) * (1 - sm(900, 1200, d));
+    y += 13 * sm(1350, 1420, d) * (1 - sm(1500, 1570, d));
     return y;
   }
-
-  function step(c, i, dt, P) {
-    let ax = 0, ay = G, tq = 0, gr = 0;
-    const co = Math.cos(c.a), si = Math.sin(c.a);
-    const gas = !!i.gas && c.fuel > 0;
+  function step(c, input, dt, P) {
+    const model = c.model;
+    if (!model || !model.wheels?.length) {
+      c.vy = (c.vy || 0) + G * dt; c.y += c.vy * dt; return { hits: [] };
+    }
+    let ax = 0, ay = G, tq = 0, contacts = 0, wheelContacts = 0, landingImpulse = 0, hits = [];
+    const co = Math.cos(c.a), si = Math.sin(c.a), mass = Math.max(2, model.mass || 8), inertia = Math.max(900, model.inertia || 2400);
+    const ground = x => T(x, c.level);
+    const gas = !!input.gas && c.fuel > 0;
     const suspension = P.suspension || 1, traction = P.traction || 1, steering = P.steering || 1;
-    let landingImpulse = 0;
-    const aliveWheels = c.parts ? (c.parts.wheelL > 0 ? 1 : 0) + (c.parts.wheelR > 0 ? 1 : 0) : 2;
-    for (let k = 0; k < 2; k++) {
-      const wheelKey = k ? 'wheelR' : 'wheelL';
-      if (c.parts && c.parts[wheelKey] <= 0) continue;
-      const lx = k ? 32 : -32, ly = 16;
-      const rx = lx * co - ly * si, ry = lx * si + ly * co;
-      const wx = c.x + rx, wy = c.y + ry, pen = wy + R - T(wx);
+    const liveWheels = model.wheels.filter(w => (c.blockHP?.[w.key] ?? 1) > 0);
+    const driveCount = Math.max(1, liveWheels.length);
+    for (const w of liveWheels) {
+      const rx = w.x * co - w.y * si, ry = w.x * si + w.y * co;
+      const wx = c.x + rx, wy = c.y + ry, pen = wy + w.radius - ground(wx);
       if (pen <= 0) continue;
-      gr++;
-      const slope = (T(wx + 2) - T(wx - 2)) / 4, len = Math.hypot(1, slope);
+      contacts++; wheelContacts++;
+      const slope = (ground(wx + 2) - ground(wx - 2)) / 4, len = Math.hypot(1, slope);
       const nx = slope / len, ny = -1 / len, tx = 1 / len, ty = slope / len;
       const vx = c.vx - c.w * ry, vy = c.vy + c.w * rx;
       const vn = vx * nx + vy * ny, vt = vx * tx + vy * ty;
-      const spring = K * (0.88 + .12 * suspension);
-      const damp = C * (0.85 + .16 * suspension);
-      const Fn = Math.max(0, spring * Math.min(pen, 25) - damp * vn);
-      const wheelWear = c.parts ? clamp(c.parts[wheelKey] / 100, .12, 1) : 1;
-      const grip = traction * (.45 + .65 * wheelWear);
-      const drive = gas ? Math.min(P.power / Math.max(1, aliveWheels), Fn * grip * 1.35) : 0;
-      const brake = i.brake ? 2.25 : .18;
+      const spring = SPRING * (0.9 + .08 * suspension + .06 * (model.stats.spring || 0));
+      const damp = DAMP * (0.9 + .08 * suspension);
+      const Fn = Math.max(0, spring * Math.min(pen, 24) - damp * vn);
+      const wear = clamp((c.blockHP?.[w.key] ?? 1) / (model.blocks.find(b => b.key === w.key)?.hp || 56), .18, 1);
+      const grip = traction * (.48 + .62 * wear) * (w.id === 'bigwheel' ? 1.22 : 1);
+      const drive = gas ? Math.min((P.power || model.stats.power || 500) / driveCount, Fn * grip * 1.15) : 0;
+      const brake = input.brake ? 2.25 : .16;
       const Ft = drive - brake * vt;
-      ax += Fn * nx + Ft * tx;
-      ay += Fn * ny + Ft * ty;
+      ax += Fn * nx + Ft * tx; ay += Fn * ny + Ft * ty;
       tq += rx * Fn * ny - ry * Fn * nx + .25 * (rx * Ft * ty - ry * Ft * tx);
-      c.wr += vt / R * dt;
-      if (vn < -245) landingImpulse = Math.max(landingImpulse, -vn);
+      c.wr += vt / Math.max(8, w.radius) * dt;
+      if (vn < -235) landingImpulse = Math.max(landingImpulse, -vn);
     }
-    // Kopan tekerin aks yuvası zemine sürter; tekerlek yokken de şasi zeminde kalır.
-    if (c.parts && aliveWheels < 2) {
-      for (let k = 0; k < 2; k++) {
-        const wheelKey = k ? 'wheelR' : 'wheelL';
-        if (c.parts[wheelKey] > 0) continue;
-        const lx = k ? 32 : -32, ly = 14;
-        const rx = lx * co - ly * si, ry = lx * si + ly * co;
-        const wx = c.x + rx, wy = c.y + ry, pen = wy + 5 - T(wx);
+    // Pervane bloğu hafif sürekli itki üretir; roket yalnızca tek sefer tetiklenir.
+    if ((model.stats.fan || 0) > 0) { ax += co * model.stats.fan * (model.stats.fan > 200 ? .7 : 1); ay += si * model.stats.fan * .28; }
+    if (input.rocket && c.rocketReady && (model.stats.rocket || 0) > 0) {
+      ax += co * 1650; ay += si * 1650; c.rocketReady = false; c.rocketBurn = .75;
+    }
+    if (c.rocketBurn > 0) { c.rocketBurn = Math.max(0, c.rocketBurn - dt); ax += co * 850; ay += si * 850; }
+    // Her gövde bloğunun dört köşesi zemine karşı kontrol edilir. Teker blokları kendi temasını yapar.
+    for (const b of model.blocks) {
+      if (b.id === 'wheel' || b.id === 'bigwheel' || (c.blockHP?.[b.key] ?? 1) <= 0) continue;
+      const half = model.cellSize * .46;
+      let blockHit = 0;
+      for (const [lx, ly] of [[-half,-half],[half,-half],[half,half],[-half,half]]) {
+        const bx = b.x + lx, by = b.y + ly;
+        const rx = bx * co - by * si, ry = bx * si + by * co;
+        const px = c.x + rx, py = c.y + ry, pen = py - (ground(px) - 1);
         if (pen <= 0) continue;
-        gr++;
-        const slope = (T(wx + 2) - T(wx - 2)) / 4, len = Math.hypot(1, slope);
+        contacts++;
+        const slope = (ground(px + 2) - ground(px - 2)) / 4, len = Math.hypot(1, slope);
         const nx = slope / len, ny = -1 / len, tx = 1 / len, ty = slope / len;
         const vx = c.vx - c.w * ry, vy = c.vy + c.w * rx;
         const vn = vx * nx + vy * ny, vt = vx * tx + vy * ty;
-        const Fn = Math.max(0, 92 * Math.min(pen, 14) - 11 * vn);
-        const Ft = -(i.brake ? 3.1 : 1.25) * vt;
+        const Fn = Math.max(0, 125 * Math.min(pen, 10) - 28 * vn);
+        const Ft = -(input.brake ? 2.8 : .95) * vt;
         ax += Fn * nx + Ft * tx; ay += Fn * ny + Ft * ty;
-        tq += rx * Fn * ny - ry * Fn * nx + .2 * (rx * Ft * ty - ry * Ft * tx);
-        if (vn < -245) landingImpulse = Math.max(landingImpulse, -vn);
+        tq += rx * Fn * ny - ry * Fn * nx + .25 * (rx * Ft * ty - ry * Ft * tx);
+        if (vn < -190) blockHit = Math.max(blockHit, -vn);
       }
+      if (blockHit > 245) hits.push({ key: b.key, amount: clamp((blockHit - 220) * .055, 1.5, 18), impact: blockHit });
     }
-    c.ground = gr > 0;
+    // İki tekerlek temas ediyorsa gövde zeminin eğimine oturur. Tek tekerlekte güçlü dengeleme yoktur;
+    // böylece dar veya yanlış tasarlanmış araçların devrilme riski korunur.
+    if (wheelContacts >= 2) {
+      const wheelXs = liveWheels.map(w => c.x + w.x * co - w.y * si).sort((a, b) => a - b);
+      const span = Math.max(12, wheelXs[wheelXs.length - 1] - wheelXs[0]);
+      const targetAngle = Math.atan((ground(wheelXs[wheelXs.length - 1]) - ground(wheelXs[0])) / span);
+      const error = Math.atan2(Math.sin(targetAngle - c.a), Math.cos(targetAngle - c.a));
+      tq += error * inertia * 5 - c.w * inertia * 3.8;
+    } else if (wheelContacts === 1) {
+      tq -= c.w * inertia * 1.15;
+    } else {
+      tq -= c.w * inertia * .65;
+    }
+    // Kuvvetler kütleye; açısal kuvvet kütle merkezinden hesaplanan atalet momentine bölünür.
+    c.ground = contacts > 0;
     if (landingImpulse > 0) c.impact = Math.max(c.impact || 0, landingImpulse);
     if (gas) c.fuel = Math.max(0, c.fuel - dt);
-    if (i.boost && c.boost > 0) {
-      ax += co * P.boost; ay += si * P.boost;
-      c.boost = Math.max(0, c.boost - dt); c.boosting = true;
-    } else c.boosting = false;
-
-    const steeringInput = (i.tr ? 1 : 0) - (i.tl ? 1 : 0);
-    tq += steeringInput * (gr ? 2500 : 6200) * steering;
-    // Araç hızı arttıkça hava direnci ve bastırma kuvveti artar.
+    if (input.boost && c.boost > 0) { ax += co * (P.boost || 600); ay += si * (P.boost || 600); c.boost = Math.max(0, c.boost - dt); c.boosting = true; }
+    else c.boosting = false;
+    const steer = (input.tr ? 1 : 0) - (input.tl ? 1 : 0);
+    tq += steer * (contacts ? 1700 : 4400) * steering;
     ax -= c.vx * Math.abs(c.vx) * .00023;
-    ay += Math.min(360, Math.abs(c.vx) * .28);
+    ay += Math.min(180, Math.abs(c.vx) * .18);
     ay -= c.vy * Math.abs(c.vy) * .000035;
-    c.vx += ax * dt; c.vy += ay * dt;
-    c.w += tq / I * dt;
-    c.w *= 1 - (c.ground ? 2.2 : .62) * dt;
+    c.vx += ax / mass * dt; c.vy += ay / mass * dt;
+    c.w += tq / inertia * dt;
+    c.w *= 1 - (c.ground ? 2.8 : 1.25) * dt;
     c.x += c.vx * dt; c.y += c.vy * dt; c.a += c.w * dt;
-
-    // Tekerlerden biri yoksa araç yalpalar; iki teker de kopmuşsa sürüş kontrolü zayıflar.
-    if (aliveWheels === 1) c.w += Math.sign(c.vx || 1) * .12 * dt;
-    if (aliveWheels === 0) { c.vx *= 1 - .35 * dt; c.w *= 1 - .4 * dt; }
-
-    // Üst gövde zemine sert temas ederse kaza olarak işaretle.
-    for (const [lx, ly] of [[-34, -28], [26, -30]]) {
-      const px = c.x + lx * co - ly * si, py = c.y + lx * si + ly * co;
-      if (py > T(px) - 2) {
-        const penetration = py - (T(px) - 2);
-        c.y -= Math.min(7, penetration * .55);
-        if (Math.abs(c.vy) > 380 || Math.abs(c.w) > 3.1) c.crash = true;
-      }
-    }
+    if (liveWheels.length === 1) c.w += Math.sign(c.vx || 1) * .15 * dt;
+    if (!Number.isFinite(c.x + c.y + c.vx + c.vy + c.a + c.w)) return { hits: [], invalid: true };
+    return { hits, contacts, landingImpulse };
   }
-
   g.Physics = { T, step };
 })(typeof window !== 'undefined' ? window : globalThis);

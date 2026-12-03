@@ -1,1 +1,56 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="a" x2="0" y2="1"><stop stop-color="#526168"/><stop offset="1" stop-color="#10181d"/></linearGradient><linearGradient id="b" x2="1" y2="1"><stop stop-color="#e6d6a6"/><stop offset="1" stop-color="#bd8050"/></linearGradient></defs><rect width="512" height="512" rx="104" fill="url(#a)"/><path d="M42 351h428v49H42z" fill="#0c1216"/><path d="M76 338l33-69 67-28h144l75 49 31 48v39H76z" fill="#89938e" stroke="#182125" stroke-width="15"/><path d="M184 245l20-69h102l54 69z" fill="#203640" stroke="#111a20" stroke-width="12"/><path d="M93 314h328v20H93z" fill="#303b3d"/><circle cx="159" cy="376" r="46" fill="#111719" stroke="#6c7774" stroke-width="13"/><circle cx="159" cy="376" r="20" fill="url(#b)"/><circle cx="356" cy="376" r="46" fill="#111719" stroke="#6c7774" stroke-width="13"/><circle cx="356" cy="376" r="20" fill="url(#b)"/><path d="M389 293h37v16h-37z" fill="#ffe2a7"/><path d="M62 432h388" stroke="#d8a968" stroke-width="10" stroke-linecap="round"/><path d="M105 118h302" stroke="#d8a968" stroke-width="12" stroke-linecap="round"/><path d="M140 82l-28 36 28 36M372 82l28 36-28 36" fill="none" stroke="#e4e9e4" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Çelik Yol ahşap araç ve zombi simgesi">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#28463e"/><stop offset=".55" stop-color="#17272a"/><stop offset="1" stop-color="#111920"/></linearGradient>
+ <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f0bd72"/><stop offset="1" stop-color="#7d8f61"/></linearGradient>
+ <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#e2b06d"/><stop offset="1" stop-color="#85502c"/></linearGradient>
+ <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e2e5d7"/><stop offset=".45" stop-color="#7d918e"/><stop offset="1" stop-color="#394b4d"/></linearGradient>
+ <linearGradient id="tire" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#3b4647"/><stop offset="1" stop-color="#080d10"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="180%"><feGaussianBlur stdDeviation="9"/></filter>
+ <pattern id="grain" width="48" height="18" patternUnits="userSpaceOnUse"><path d="M2 5h18m8 7h15M8 16h10" stroke="#5d341f" stroke-opacity=".27" stroke-width="2" stroke-linecap="round"/></pattern>
+</defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/>
+<circle cx="255" cy="230" r="186" fill="url(#sky)" stroke="#e6c184" stroke-width="9"/>
+<path d="M80 290q55-70 111-25t97-7q61-61 146 31v81H80z" fill="#476653" opacity=".9"/>
+<path d="M75 341q110-44 198-3t166-1v61H75z" fill="#273c35"/>
+<path d="M40 393q125-55 238-22t194-2v97H40z" fill="#1c282b"/>
+<ellipse cx="260" cy="411" rx="190" ry="28" fill="#000" opacity=".38" filter="url(#shadow)"/>
+<!-- compact wooden delivery buggy -->
+<g stroke="#172024" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M90 330l30-54h208l67 35 24 50-20 23H105z" fill="url(#wood)" stroke-width="13"/>
+ <path d="M107 321h258l31 27H93z" fill="#72452c" stroke-width="8"/>
+ <path d="M122 285h188v63H122z" fill="url(#wood)" stroke-width="9"/>
+ <path d="M122 285h188v63H122z" fill="url(#grain)" stroke="none"/>
+ <path d="M132 297h167M132 318h167M132 338h167" stroke="#f0c17c" stroke-opacity=".44" stroke-width="4"/>
+ <path d="M311 290l26-18 35 14 14 43-75 7z" fill="url(#steel)" stroke-width="8"/>
+ <path d="M325 292l25-8 15 17-40 3z" fill="#c2ded5" stroke-width="5"/>
+ <path d="M90 344l-22 16 5 17 39-2 10-22" fill="#b6c6bd" stroke-width="8"/>
+ <path d="M78 362l-23-6-18 15 24 12 28-3" fill="#b6c6bd" stroke-width="8"/>
+ <path d="M122 279l0-12m19 12v-12m151 12v-12" stroke="#e9d6a8" stroke-width="6"/>
+ <path d="M116 275l-8-7m42 7l8-7m126 7l8-7" stroke="#28383a" stroke-width="4"/>
+ <path d="M115 374h250" stroke="#d9b175" stroke-width="9"/>
+ <circle cx="155" cy="380" r="45" fill="url(#tire)" stroke-width="13"/>
+ <circle cx="155" cy="380" r="22" fill="url(#steel)" stroke-width="8"/>
+ <circle cx="155" cy="380" r="7" fill="#253035" stroke="none"/>
+ <circle cx="338" cy="380" r="45" fill="url(#tire)" stroke-width="13"/>
+ <circle cx="338" cy="380" r="22" fill="url(#steel)" stroke-width="8"/>
+ <circle cx="338" cy="380" r="7" fill="#253035" stroke="none"/>
+ <path d="M385 326l33-10 19 12-17 12-37-3z" fill="#d9e0d3" stroke-width="7"/>
+ <path d="M405 315l17-22 10 24m-1-4l16-15 2 25" fill="#d9e0d3" stroke-width="6"/>
+</g>
+<!-- friendly zombie passenger -->
+<g stroke="#25352e" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M255 246q-12-31 8-55l25-8 28 14 8 41-16 28-46 1z" fill="#89ae65"/>
+ <path d="M273 245l-18 37 8 10 30-20m15-34l18 23-6 12-28-13" fill="#779d5a"/>
+ <path d="M253 195q-8-26 14-45 27-18 49 4l9 32-18 21-43-3z" fill="#9bc277"/>
+ <path d="M268 183q8-9 17 0m13-2q9-7 16 2" fill="none" stroke="#344b38" stroke-width="5"/>
+ <ellipse cx="278" cy="183" rx="7" ry="9" fill="#f6e6ad" stroke="none"/>
+ <ellipse cx="310" cy="183" rx="7" ry="9" fill="#f6e6ad" stroke="none"/>
+ <circle cx="280" cy="185" r="3" fill="#26352c" stroke="none"/><circle cx="311" cy="185" r="3" fill="#26352c" stroke="none"/>
+ <path d="M285 211q13 7 25-2" fill="none" stroke="#40513a" stroke-width="5"/>
+ <path d="M258 165l-2-20 23 7m26-1l21-12 3 26" fill="#b6cb83"/>
+ <path d="M262 221l-15 19" fill="none" stroke="#b4d18c" stroke-width="8"/>
+</g>
+<path d="M88 439h337" stroke="#e8c17b" stroke-width="8" stroke-linecap="round" opacity=".9"/>
+<path d="M120 454h272" stroke="#5c9e75" stroke-width="6" stroke-linecap="round"/>
+<g fill="#f7e4bb"><circle cx="106" cy="114" r="8"/><circle cx="389" cy="129" r="6"/><circle cx="414" cy="218" r="5"/></g>
+</svg>

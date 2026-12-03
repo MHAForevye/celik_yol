@@ -1,0 +1,32 @@
+// Çelik Yol — hafif, tohumlu zombi türleri ve hareket parametreleri.
+(function (g) {
+  'use strict';
+  const TYPES = {
+    walker:      { name: 'Yürüyen', speed: [24, 46], threshold: 140, damage: 3.5, scale: 1, color: '#83bd62', hp: 1 },
+    runner:      { name: 'Koşucu',  speed: [78, 112], threshold: 165, damage: 4.5, scale: .96, color: '#8ebc55', hp: 1 },
+    jumper:      { name: 'Sıçrayan',speed: [42, 66], threshold: 155, damage: 4, scale: 1.02, color: '#a4c66c', hp: 1, jump: 1 },
+    fatty:       { name: 'Şişman',  speed: [18, 30], threshold: 255, damage: 8, scale: 1.42, color: '#789d50', hp: 2 },
+    gravedigger: { name: 'Mezar bekçisi', speed: [28, 42], threshold: 310, damage: 11, scale: 1.72, color: '#6e8951', hp: 3, boss: 1 },
+  };
+  const fract = n => n - Math.floor(n);
+  const hash = n => fract(Math.sin(n * 127.1 + 311.7) * 43758.5453123);
+  function create(x, seed, allowed = ['walker']) {
+    const list = allowed.length ? allowed : ['walker'];
+    const roll = hash(seed * 1.13 + x * .017), index = Math.min(list.length - 1, Math.floor(roll * list.length));
+    const type = TYPES[list[index]] ? list[index] : 'walker', spec = TYPES[type], r = hash(seed + x * .031);
+    return { x, type, alive: 1, phase: hash(x + seed) * 6.28, spd: spec.speed[0] + r * (spec.speed[1] - spec.speed[0]), bite: 0, hp: spec.hp, hitCD: 0, jump: 0, jumpClock: 1.8 + hash(seed * 2 + x) * 2.2, big: type === 'fatty' || type === 'gravedigger' };
+  }
+  function update(z, dt) {
+    const spec = TYPES[z.type] || TYPES.walker;
+    z.phase += dt * (z.type === 'runner' ? 8 : 5);
+    z.bite = Math.max(0, z.bite - dt);
+    z.hitCD = Math.max(0, (z.hitCD || 0) - dt);
+    if (spec.jump) {
+      z.jumpClock -= dt;
+      if (z.jumpClock <= 0 && z.jump <= 0) { z.jump = 1; z.jumpClock = 2.1 + hash(z.x + z.phase) * 1.6; }
+      if (z.jump > 0) z.jump = Math.max(0, z.jump - dt * 1.9);
+    }
+    return spec;
+  }
+  g.Zombies = { TYPES, create, update };
+})(typeof window !== 'undefined' ? window : globalThis);

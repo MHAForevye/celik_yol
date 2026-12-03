@@ -52,11 +52,10 @@
   }
   function play(name) {
     if (!enabled) return;
-    const now = performance.now(), wait = name === 'shot' ? 65 : name === 'agentshot' ? 55 : name === 'impact' ? 90 : 170;
+    const now = performance.now(), wait = name === 'impact' ? 90 : name === 'down' ? 85 : 170;
     if (cooldown[name] && now - cooldown[name] < wait) return;
     cooldown[name] = now; wake(); if (!ctx) return;
     switch (name) {
-      case 'shot': noise(.055, .22, 2600); oscillator(125, .07, 'triangle', .11, -55); break;
       case 'down': oscillator(440, .09, 'triangle', .07, -150); oscillator(220, .13, 'sine', .06, -70, .06); break;
       case 'impact': noise(.13, .28, 680); oscillator(82, .18, 'sine', .13, -38); break;
       case 'emp': oscillator(520, .12, 'sine', .1, -170); oscillator(280, .2, 'triangle', .08, 120, .06); break;
@@ -64,8 +63,11 @@
       case 'boost': noise(.4, .09, 900); oscillator(90, .45, 'sawtooth', .07, 310); break;
       case 'pickup': oscillator(620, .09, 'sine', .08, 170); oscillator(940, .14, 'sine', .07, 160, .09); break;
       case 'fail': noise(.55, .2, 540); oscillator(150, .48, 'triangle', .12, -95); break;
-      case 'agentshot': noise(.05, .2, 4200); oscillator(230, .06, 'square', .05, -140); break;
-      case 'lock': oscillator(1040, .05, 'sine', .05, 0); oscillator(1040, .05, 'sine', .05, 0, .1); break;
+      case 'woodbreak': noise(.16, .18, 620); oscillator(170, .12, 'triangle', .07, -90); break;
+      case 'metalbreak': noise(.12, .13, 2400); oscillator(520, .22, 'triangle', .07, -360); break;
+      case 'splat': noise(.11, .12, 420); oscillator(95, .12, 'sine', .06, -45); break;
+      case 'rocket': noise(.32, .16, 1400); oscillator(72, .34, 'sawtooth', .08, 210); break;
+      case 'success': oscillator(523, .14, 'triangle', .08, 0); oscillator(659, .14, 'triangle', .08, 0, .12); oscillator(784, .24, 'triangle', .1, 0, .24); break;
       case 'combo': oscillator(660, .08, 'triangle', .07, 0); oscillator(880, .08, 'triangle', .07, 0, .07); oscillator(1320, .16, 'triangle', .07, 0, .14); break;
       case 'click': oscillator(420, .035, 'triangle', .035, 80); break;
     }

@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Çelik Yol",
+  "name": "Çelik Yol: Zombi Teslimat",
   "short_name": "Çelik Yol",
-  "description": "Araç inşa et, zombileri ez, teslimatı ulaştır.",
+  "description": "Ahşap ve demir bloklarla aracını kur, zombileri aş ve kargoyu teslim et.",
   "lang": "tr",
   "dir": "ltr",
   "start_url": "./index.html",

@@ -186,3 +186,141 @@ button:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
   #over>:not(button){flex:0 0 100%;margin-left:auto;margin-right:auto;max-width:560px}
   #over>.stars{justify-content:center}
 }
+
+/* v6.0 — tasarım atölyesi, bölüm haritası ve blok paleti */
+#levelSelect,#build{justify-content:flex-start;align-items:stretch;text-align:left;padding:clamp(10px,2.5vh,24px) clamp(10px,3vw,32px);}
+.levels-wrap,.builder-wrap{width:min(1180px,100%);margin:0 auto;display:flex;flex-direction:column;gap:12px;min-height:0;}
+.levels-head,.builder-head{display:flex;align-items:center;justify-content:space-between;gap:14px;}
+.levels-head h2,.builder-head h2{font-size:clamp(25px,4vw,40px);margin:2px 0 0;color:#e5d9bd;}
+.levels-intro{margin:0!important;color:#b9c5c0!important;font-size:13px;}
+.level-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;}
+.level-card{display:flex;flex-direction:column;align-items:stretch;gap:7px;min-width:0;min-height:176px;padding:12px;text-align:left;border:1px solid #8b9b9266;background:linear-gradient(150deg,#3b4949,#172126 72%);box-shadow:inset 0 1px #ffffff13,0 7px 18px #0006;}
+.level-card.done{border-color:#c7a76a99;background:linear-gradient(150deg,#514735,#1b2425 72%);}
+.level-card.locked{filter:saturate(.45);opacity:.62;}
+.level-card .level-top{display:flex;justify-content:space-between;align-items:center;color:#efc978;font-size:13px;}
+.level-card .level-top span{letter-spacing:1px;color:#efc978;}
+.level-card strong{font-size:16px;color:#f0e7d7;}
+.level-card small{font-size:10px;color:#9fb2aa;}
+.level-card .level-desc{font-size:11px;line-height:1.35;color:#d1c9b9;margin-top:auto;}
+.levels-actions{display:flex;justify-content:flex-end;gap:9px;}
+.builder-head{justify-content:flex-start;}
+.builder-head>div{min-width:0;}
+.builder-icon{min-width:46px;min-height:46px;padding:6px;font-size:23px;}
+.builder-goal{margin-left:auto;white-space:nowrap;color:#edcb86;font-size:11px;font-weight:900;letter-spacing:1px;background:#342d20;border:1px solid #b9905366;border-radius:8px;padding:8px 10px;}
+.builder-hint{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;background:linear-gradient(90deg,#35443f,#1a2528);border:1px solid #a5bc9c44;font-size:12px;}
+.builder-hint b{color:#edc77f;font-size:10px;letter-spacing:1px;}
+.builder-hint span{color:#e1e4d9;}
+.builder-hint small{margin-left:auto;color:#aeb9aa;font-size:10px;white-space:nowrap;}
+.build-workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,245px);gap:12px;align-items:stretch;min-height:0;}
+.build-grid{display:grid;grid-template-columns:repeat(var(--build-cols),minmax(0,1fr));grid-template-rows:repeat(var(--build-rows),minmax(0,1fr));gap:4px;min-height:0;min-width:0;padding:10px;border:1px solid #a2b5ad55;border-radius:12px;background:linear-gradient(135deg,#25343a,#111b20);box-shadow:inset 0 0 35px #0008,0 8px 18px #0005;}
+.build-cell{display:grid;place-items:center;min-width:0;min-height:35px;padding:0;border:1px solid #c3d2d01c;border-radius:5px;background:linear-gradient(145deg,#dbe7e712,#9ab0aa07);box-shadow:inset 0 1px #ffffff09;touch-action:none;font-size:clamp(7px,1vw,10px);color:#d6d8cc;}
+.build-cell i{font-style:normal;color:#aabdb344;font-size:14px;}
+.build-cell.filled{border-color:#d8c19a77;box-shadow:inset 0 1px #ffffff25,0 2px 4px #0008;}
+.build-cell.filled span{font-weight:1000;letter-spacing:.2px;text-shadow:0 1px 2px #0009;}
+.build-cell.material-wood{background:linear-gradient(145deg,#c99a60,#754728);color:#fff0cb;}
+.build-cell.material-iron{background:linear-gradient(145deg,#9ba9a9,#3c4b50);color:#eff5e9;}
+.build-cell.material-rubber{background:linear-gradient(145deg,#515b5c,#171e21);color:#ead7a9;border:2px solid #a2a7a0;}
+.build-cell.material-engine{background:linear-gradient(145deg,#8f6846,#37474a);color:#ffe2ad;}
+.build-cell.material-cargo{background:linear-gradient(145deg,#d1a064,#80502d);color:#fff1ce;border:2px solid #edc487;}
+.build-side{display:flex;flex-direction:column;gap:9px;min-width:0;}
+.build-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;}
+.build-stats span{display:flex;flex-direction:column;gap:1px;padding:7px 8px;border:1px solid #8fa29b33;border-radius:7px;background:#131d22;}
+.build-stats small{font-size:8px;color:#94a7a0;letter-spacing:1px;}
+.build-stats b{font-size:14px;color:#f0d69f;font-variant-numeric:tabular-nums;}
+.build-status{display:flex;flex-direction:column;gap:4px;padding:10px;border-radius:8px;border:1px solid;font-size:11px;line-height:1.35;}
+.build-status b{font-size:10px;letter-spacing:.6px;}
+.build-status span{color:#e1e0d4;}
+.build-status small{color:#b4b2a7;}
+.build-status.valid{background:#1c3329;border-color:#80bb8c66;}.build-status.valid b{color:#a9e0ae;}
+.build-status.invalid{background:#392523;border-color:#c47c6566;}.build-status.invalid b{color:#ffb79b;}
+.build-tools{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:auto;}
+.build-tools button{padding:7px 4px;font-size:9px;min-height:35px;}
+.build-bottom{display:flex;align-items:stretch;gap:12px;min-height:0;}
+.part-palette{display:flex;gap:7px;overflow-x:auto;min-width:0;flex:1;padding:2px 1px 6px;scrollbar-width:thin;}
+.part-choice{display:flex;flex:0 0 88px;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;padding:7px;border:1px solid #89989455;background:linear-gradient(150deg,#39484a,#182126);text-align:left;min-height:66px;}
+.part-choice b{font-size:10px;letter-spacing:.7px;color:#f0d29b;}
+.part-choice span{font-size:10px;color:#f0eee5;}
+.part-choice small{font-size:8px;color:#aebbb4;}
+.part-choice.selected{border-color:#f0c879;box-shadow:0 0 0 2px #d7aa4e55,inset 0 1px #ffffff22;background:linear-gradient(150deg,#615038,#252b2b);}
+.part-choice.erase b{font-size:19px;}
+.build-start{display:flex;flex:0 0 210px;flex-direction:column;justify-content:space-between;align-items:stretch;gap:6px;}
+.build-start span{font-size:10px;color:#aebbb4;line-height:1.3;}
+.build-start button{min-height:50px;font-size:14px;letter-spacing:.5px;}
+#rocketBtn{font-size:9px;border-color:#d5a36a;color:#ffe5b8;}
+@media(max-width:760px){
+  .level-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .level-card{min-height:142px;}
+  .builder-hint{flex-wrap:wrap;gap:5px 8px;}
+  .builder-hint small{margin-left:0;width:100%;}
+  .build-workspace{grid-template-columns:minmax(0,1fr) 155px;gap:7px;}
+  .build-grid{gap:3px;padding:6px;}
+  .build-cell{min-height:28px;font-size:7px;}
+  .build-side{gap:6px;}
+  .build-stats span{padding:5px;}.build-stats b{font-size:12px;}
+  .part-choice{flex-basis:78px;min-height:59px;padding:6px;}
+  .build-bottom{gap:7px;}
+  .build-start{flex-basis:145px;}
+  .build-start button{font-size:11px;padding:7px 9px;}
+  #rocketBtn{width:48px;font-size:8px;}
+}
+@media(max-height:500px){
+  #levelSelect,#build{padding:7px 12px;}
+  .levels-wrap,.builder-wrap{gap:7px;}
+  .levels-intro{display:none;}
+  .level-card{min-height:118px;padding:8px;gap:4px;}
+  .builder-head h2{font-size:25px;}
+  .builder-icon{min-height:37px;min-width:40px;}
+  .builder-hint{padding:6px 9px;font-size:10px;}
+  .build-workspace{flex:1;min-height:0;}
+  .build-grid{max-height:220px;}
+  .build-cell{min-height:25px;}
+  .part-choice{min-height:51px;}
+  .build-start button{min-height:42px;}
+}
+@media(max-width:520px) and (orientation:portrait){
+  .level-grid{grid-template-columns:1fr 1fr;}
+  .build-workspace{grid-template-columns:1fr;}
+  .build-side{display:grid;grid-template-columns:1fr 1fr;}
+  .build-tools{grid-column:1/-1;grid-template-columns:repeat(4,1fr);}
+  .build-bottom{flex-direction:column;}
+  .build-start{flex-basis:auto;flex-direction:row;align-items:center;}
+  .build-start span{flex:1;}
+}
+
+/* v7.1 — üç dünya haritası ve sürükle-bırak inşa kontrolü */
+.level-world{display:flex;flex-direction:column;gap:9px;padding:11px;border:1px solid #a1b2a044;border-radius:12px;background:linear-gradient(145deg,#202d31bb,#11191dcc);}
+.level-world-head{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.level-world-head h3{font-size:clamp(16px,2.5vw,22px);margin:1px 0;color:#e8d8b5;letter-spacing:.5px;}
+.level-world-head p{font-size:10px;color:#a9b6af;margin:2px 0 0;}
+.world-stars{white-space:nowrap;color:#eac87e;font-weight:900;font-size:12px;}
+.level-world .level-grid{grid-template-columns:repeat(5,minmax(0,1fr));}
+#build .build-grid{touch-action:none;user-select:none;-webkit-user-select:none;}
+#build .build-cell{touch-action:none;user-select:none;-webkit-user-select:none;}
+#rocketBtn{min-width:48px;min-height:48px;}
+@media(max-width:760px){.level-world .level-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:420px){.level-world{padding:7px;gap:7px}.level-world .level-card{min-height:125px;padding:8px}.level-world-head p{font-size:9px}}
+
+
+/* v7.1 — isteğe bağlı roket kumandası; dokunma hedefi en az 48 px. */
+#rocketBtn{min-width:48px;min-height:48px;width:auto;padding:0 9px;font-size:10px;letter-spacing:.35px}
+@media (orientation:portrait) and (max-width:700px){#rocketBtn{min-width:48px;min-height:48px;width:48px;padding:0 3px;font-size:8px;letter-spacing:0}}
+
+/* Short landscape phones: keep the complete editor visible without overlapping tools. */
+@media(max-height:500px) and (orientation:landscape){
+  .builder-wrap{height:100%;}
+  .build-grid{max-height:178px;}
+  .build-cell{min-height:0;}
+  .build-side{gap:5px;}
+  .build-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;}
+  .build-stats span{padding:4px 5px;}
+  .build-stats small{font-size:7px;}
+  .build-stats b{font-size:11px;}
+  .build-status{padding:6px 7px;font-size:9px;gap:2px;}
+  .build-tools{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin-top:0;}
+  .build-tools button{min-height:29px;padding:4px 2px;font-size:8px;letter-spacing:0;}
+  .build-bottom{gap:7px;}
+  .part-choice{min-height:50px;padding:5px;}
+  .build-start{flex-basis:180px;}
+  .build-start span{font-size:9px;}
+  .build-start button{min-height:43px;}
+}

@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<title>Çelik Yol</title>
+<title>Çelik Yol: Zombi Teslimat</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -33,8 +33,9 @@
     <button class="b" data-k="tr" aria-label="Aracı öne yatır">↷</button>
   </div>
   <div class="R">
-    <button class="b s" data-k="brake">FREN</button>
-    <button class="b" data-k="boost">NİTRO</button>
+    <button class="b s" data-k="brake" aria-label="Fren">FREN</button>
+    <button id="rocketBtn" class="b s rocket" data-k="rocket" aria-label="Tek kullanımlık roket" title="Tek kullanımlık roket">ROKET</button>
+    <button class="b" data-k="boost" aria-label="Nitro">NİTRO</button>
     <button class="b big" data-k="gas">GAZ</button>
   </div>
 </div>
@@ -43,15 +44,18 @@
   <div class="eyebrow">ZOMBİ TESLİMAT ARCADE</div>
   <h1>ÇELİK YOL</h1>
   <p>Ahşap ve demirden aracını kur. Zombilere bulaşmadan ez, kaç ve teslimatı ulaştır.</p>
-  <button id="play" class="primary">TESLİMATA ÇIK</button>
+  <button id="play" class="primary">BÖLÜMLERİ OYNA</button>
+  <button id="survival">HAYATTA KALMA</button>
   <button id="gar">GARAJ</button>
   <button id="mapBtn">YOL HARİTASI</button>
   <button id="opts">AYARLAR</button>
   <button id="install" class="hide">UYGULAMAYI YÜKLE</button>
   <small id="rot" class="hide">↻ En iyi deneyim için telefonu yatay çevir</small>
-  <small>Klavye: ↑ gaz · ↓ fren · ←/→ denge · Shift nitro</small>
-  <div class="menu-links"><a href="privacy.html">Gizlilik Politikası</a><span>·</span><span>v4.0</span></div>
+  <small>Klavye: ↑ gaz · ↓ fren · ←/→ denge · Shift nitro · R roket</small>
+  <div class="menu-links"><a href="privacy.html">Gizlilik Politikası</a><span>·</span><span>v7.1</span></div>
 </div>
+<div id="levelSelect" class="scr hide"></div>
+<div id="build" class="scr hide"></div>
 <div id="garage" class="scr hide"></div>
 <div id="map" class="scr hide"></div>
 <div id="settings" class="scr hide"></div>
@@ -60,6 +64,7 @@
   <div class="eyebrow">OPERASYON DURAKLATILDI</div>
   <h2>ARA VERİLDİ</h2>
   <button id="resume" class="primary">DEVAM ET</button>
+  <button id="editBuild">TASARIMI DÜZENLE</button>
   <button id="pauseMap">HARİTA</button>
   <button id="quit">ANA MENÜ</button>
 </div>
@@ -77,6 +82,8 @@
 <script src="js/audio.js"></script>
 <script src="js/physics.js"></script>
 <script src="js/builder.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/zombies.js"></script>
 <script src="js/game.js"></script>
 <script>if ("serviceWorker" in navigator && location.protocol !== "file:") addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
 </body>
