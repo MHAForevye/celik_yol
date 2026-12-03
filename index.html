@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
 <title>Çelik Yol</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -47,7 +48,10 @@
   <button id="gar">GARAJ</button>
   <button id="mapBtn">YOL HARİTASI</button>
   <button id="opts">AYARLAR</button>
+  <button id="install" class="hide">UYGULAMAYI YÜKLE</button>
+  <small id="rot" class="hide">↻ En iyi deneyim için telefonu yatay çevir</small>
   <small>Klavye: ↑ gaz · ↓ fren · ←/→ denge · Shift nitro · Boşluk atış</small>
+  <div class="menu-links"><a href="privacy.html">Gizlilik Politikası</a><span>·</span><span>v4.0</span></div>
 </div>
 <div id="garage" class="scr hide"></div>
 <div id="map" class="scr hide"></div>
@@ -61,6 +65,16 @@
   <button id="quit">ANA MENÜ</button>
 </div>
 
+<script>
+(function () {
+  var dp = null, btn = document.getElementById('install'), rot = document.getElementById('rot');
+  addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); dp = e; btn.classList.remove('hide'); });
+  btn.addEventListener('click', function () { if (!dp) return; dp.prompt(); dp.userChoice.then(function () { dp = null; btn.classList.add('hide'); }); });
+  addEventListener('appinstalled', function () { btn.classList.add('hide'); });
+  var mq = matchMedia('(orientation:portrait)'), upd = function () { rot.classList.toggle('hide', !mq.matches); };
+  upd(); if (mq.addEventListener) mq.addEventListener('change', upd); else if (mq.addListener) mq.addListener(upd);
+})();
+</script>
 <script src="js/audio.js"></script>
 <script src="js/physics.js"></script>
 <script src="js/game.js"></script>

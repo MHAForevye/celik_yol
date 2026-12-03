@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
-  let ctx = null, master = null, enabled = true, motorA = null, motorB = null, motorGain = null, motorFilter = null;
+  let ctx = null, master = null, enabled = true, motorA = null, motorB = null, motorGain = null, motorFilter = null, mGain = null, noiseBuf = null;
   const cooldown = Object.create(null);
   function wake() {
     if (!AudioCtx) return;
@@ -13,8 +13,22 @@
         const comp = ctx.createDynamicsCompressor();
         comp.threshold.value = -18; comp.knee.value = 18; comp.ratio.value = 4;
         master.connect(comp); comp.connect(ctx.destination);
+        // Motor sesi: iki osilatör + alçak geçiren filtre (önceki sürümde bu zincir hiç kurulmuyordu).
+        motorFilter = ctx.createBiquadFilter(); motorFilter.type = 'lowpass'; motorFilter.frequency.value = 420; motorFilter.Q.value = 1.4;
+        motorGain = ctx.createGain(); motorGain.gain.value = .0001;
+        motorA = ctx.createOscillator(); motorA.type = 'sawtooth'; motorA.frequency.value = 60;
+        motorB = ctx.createOscillator(); motorB.type = 'square'; motorB.frequency.value = 120;
+        const subMix = ctx.createGain(); subMix.gain.value = .4;
+        motorA.connect(motorFilter); motorB.connect(subMix); subMix.connect(motorFilter); motorFilter.connect(motorGain); motorGain.connect(master);
+        motorA.start(); motorB.start();
+        // Müzik yolu: kendi ses seviyesi ve yumuşatma filtresi.
+        const mLP = ctx.createBiquadFilter(); mLP.type = 'lowpass'; mLP.frequency.value = 3400;
+        mGain = ctx.createGain(); mGain.gain.value = .0001; mGain.connect(mLP); mLP.connect(master);
+        noiseBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * .3), ctx.sampleRate);
+        const nd = noiseBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
       }
       if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      mApply();
     } catch (e) { ctx = null; master = null; }
   }
   function oscillator(freq, duration, type, volume, glide = 0, delay = 0) {
@@ -38,7 +52,7 @@
   }
   function play(name) {
     if (!enabled) return;
-    const now = performance.now(), wait = name === 'shot' ? 65 : name === 'impact' ? 90 : 170;
+    const now = performance.now(), wait = name === 'shot' ? 65 : name === 'agentshot' ? 55 : name === 'impact' ? 90 : 170;
     if (cooldown[name] && now - cooldown[name] < wait) return;
     cooldown[name] = now; wake(); if (!ctx) return;
     switch (name) {
@@ -50,6 +64,9 @@
       case 'boost': noise(.4, .09, 900); oscillator(90, .45, 'sawtooth', .07, 310); break;
       case 'pickup': oscillator(620, .09, 'sine', .08, 170); oscillator(940, .14, 'sine', .07, 160, .09); break;
       case 'fail': noise(.55, .2, 540); oscillator(150, .48, 'triangle', .12, -95); break;
+      case 'agentshot': noise(.05, .2, 4200); oscillator(230, .06, 'square', .05, -140); break;
+      case 'lock': oscillator(1040, .05, 'sine', .05, 0); oscillator(1040, .05, 'sine', .05, 0, .1); break;
+      case 'combo': oscillator(660, .08, 'triangle', .07, 0); oscillator(880, .08, 'triangle', .07, 0, .07); oscillator(1320, .16, 'triangle', .07, 0, .14); break;
       case 'click': oscillator(420, .035, 'triangle', .035, 80); break;
     }
   }
@@ -66,7 +83,57 @@
     motorA.frequency.setTargetAtTime(base + (boosting ? 20 : 0), now, .09);
     motorB.frequency.setTargetAtTime(base * 1.98 + (boosting ? 38 : 0), now, .11);
     motorFilter.frequency.setTargetAtTime(280 + rev * .16 + velocity * .36, now, .13);
-    motorGain.gain.setTargetAtTime(.025 + Math.min(.055, velocity / 11500) + (boosting ? .025 : 0), now, .16);
+    motorGain.gain.setTargetAtTime(.04 + Math.min(.08, velocity / 8000) + (boosting ? .035 : 0), now, .16);
   }
-  window.AudioFX = { unlock: wake, setEnabled(value) { enabled = !!value; if (!enabled && ctx && motorGain) motorGain.gain.setTargetAtTime(.0001, ctx.currentTime, .1); }, updateEngine, play };
+  // Prosedürel müzik (dış dosya yok): 104 BPM, la minör. Menüde yumuşak pad, oyunda vuruş + bas + arpej.
+  const SP = 60 / 104 / 4, ROOTS = [55, 43.65, 65.41, 49], ARP = [[0, 3, 7, 12], [0, 4, 7, 12], [0, 4, 7, 11], [0, 3, 7, 10]];
+  let musicOn = true, scene = 'menu', mTimer = 0, mStep = 0, mNext = 0;
+  const hz = (r, semis) => r * Math.pow(2, semis / 12);
+  function mTone(freq, t, dur, type, vol) {
+    const o = ctx.createOscillator(), v = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(Math.max(.0002, vol), t + .012); v.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(v); v.connect(mGain); o.start(t); o.stop(t + dur + .03);
+  }
+  function mNoise(t, dur, vol, hp) {
+    const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), v = ctx.createGain();
+    src.buffer = noiseBuf; f.type = 'highpass'; f.frequency.value = hp;
+    v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    src.connect(f); f.connect(v); v.connect(mGain); src.start(t); src.stop(t + dur + .02);
+  }
+  function mKick(t) {
+    const o = ctx.createOscillator(), v = ctx.createGain();
+    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + .14);
+    v.gain.setValueAtTime(.7, t); v.gain.exponentialRampToValueAtTime(.0001, t + .2);
+    o.connect(v); v.connect(mGain); o.start(t); o.stop(t + .22);
+  }
+  function mStepPlay(step, t) {
+    const bar = (step >> 4) & 3, s = step & 15, root = ROOTS[bar], run = scene === 'run';
+    if (run) {
+      if (s % 4 === 0) mKick(t);
+      if (s === 4 || s === 12) mNoise(t, .12, .22, 1400);
+      if (s % 4 === 2) mNoise(t, .04, .08, 6500);
+      if (s === 0 || s === 3 || s === 6 || s === 8 || s === 11 || s === 14) mTone(root * 2, t, SP * 2.4, 'sawtooth', .26);
+      if (s % 2 === 0) mTone(hz(root * 4, ARP[bar][(s >> 1) & 3]), t, .16, 'triangle', .1);
+    } else {
+      if (s === 0) { mTone(root * 2, t, SP * 15, 'triangle', .13); mTone(root * 3, t, SP * 15, 'triangle', .08); }
+      if (s % 4 === 0) mTone(hz(root * 4, ARP[bar][(s >> 2) & 3]), t, .5, 'sine', .07);
+    }
+  }
+  function mSched() {
+    if (!ctx || !musicOn || !noiseBuf || ctx.state !== 'running') return;
+    if (mNext < ctx.currentTime) mNext = ctx.currentTime + .05;
+    while (mNext < ctx.currentTime + .28) { mStepPlay(mStep, mNext); mNext += SP; mStep = (mStep + 1) & 63; }
+  }
+  function mApply() {
+    if (!ctx || !mGain) return;
+    mGain.gain.setTargetAtTime(!musicOn ? .0001 : scene === 'run' ? .3 : scene === 'pause' ? .09 : .2, ctx.currentTime, .25);
+    if (musicOn && !mTimer) mTimer = setInterval(mSched, 80);
+    if (!musicOn && mTimer) { clearInterval(mTimer); mTimer = 0; }
+  }
+  // Uygulama arka plana alınınca tüm ses durur.
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => {
+    if (!ctx) return; if (document.hidden) ctx.suspend().catch(() => {}); else ctx.resume().catch(() => {});
+  });
+  window.AudioFX = { unlock: wake, setEnabled(value) { enabled = !!value; if (!enabled && ctx && motorGain) motorGain.gain.setTargetAtTime(.0001, ctx.currentTime, .1); }, setMusic(v) { musicOn = !!v; mApply(); }, scene(name) { scene = name; mApply(); }, updateEngine, play };
 })();

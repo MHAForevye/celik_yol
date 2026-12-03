@@ -1,6 +1,17 @@
-# Çelik Yol — Saha Sürümü 3.0
+# Çelik Yol — Saha Sürümü 4.0
 
 Çelik Yol; bilgisayar ve telefonda çalışan, tek oyunculu, HTML5 Canvas tabanlı bir taktik sürüş ve hayatta kalma arcade oyunudur. Harici kütüphane, oyun motoru, derleme veya sunucu API'si kullanmaz. Oyun tamamen tarayıcıda çalışır; ilerleme ve garaj kayıtları cihazın `localStorage` alanında saklanır.
+
+## Sürüm 4.0 (büyük kalite ve mağaza hazırlığı güncellemesi)
+- **Ajanlar artık gerçekten ateş eder:** nişan alma pozu, elde silah, kırmızı lazer işaretleyici ve uyarı işareti, 2-3 mermilik seri atış, geri tepme, namlu alevi, kovan düşmesi ve izli mermiler. Ajan ateş ederken sağa sola koşmaz; nişan alma sırasında bitirilebilir.
+- Askerlerin atışına da namlu parlaması, kovan ve ses eklendi.
+- **Kombo sistemi:** ardışık düşürmeler çarpan kazandırır, yerde "+kredi" yazıları çıkar, rapor ekranında en iyi kombo görünür.
+- **Hasar geri bildirimi:** ekran kenarı kırmızı parlaması, düşük canda nabız efekti, Android'de titreşim (Ayarlar'dan kapatılabilir).
+- **Motor sesi düzeltildi** (önceki sürümde ses zinciri kurulmuyordu) ve dosyasız **prosedürel müzik** eklendi (menü ve oyun için ayrı sahneler). Uygulama arka plana alınınca ses tamamen durur.
+- Tekerlek tozu, nitroda ve yüksek hızda hız çizgileri.
+- Ana menüde araç yolda ilerler (canlı arka plan); yeni rapor ekranı: yıldız, yeni rekor bandı, ayrıntılı istatistik kutuları.
+- Performans: yavaş cihazlarda çözünürlük otomatik kademeli düşer, HUD yalnızca değer değişince güncellenir.
+- Mağaza hazırlığı: PNG ikonlar (maskable dahil), geliştirilmiş manifest, `privacy.html` gizlilik politikası, uygulama yükleme düğmesi, yatay ekran kilidi ve `PLAY_STORE_REHBERI.md`.
 
 ## Sürüm 3.1 (küçük kalite güncellemesi)
 - Sekme gizlenince veya uygulama arka plana alınınca oyun otomatik duraklar; takılı kalan tuşlar temizlenir.

@@ -156,3 +156,33 @@ button:focus-visible{outline:2px solid #e6c37d;outline-offset:3px}
 
 button:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+
+/* ===== Sürüm 4.0: menü, rapor ekranı, kurulum düğmesi ===== */
+#menu{background:linear-gradient(180deg,rgba(5,8,11,.66),rgba(5,8,11,.16) 40%,rgba(5,8,11,.5) 72%,rgba(5,8,11,.88));backdrop-filter:none}
+#menu:before{opacity:.1}
+#menu p{text-shadow:0 1px 6px #000,0 0 14px #000}
+.menu-links{display:flex;gap:12px;align-items:center;justify-content:center;font-size:11px;color:#9aa6a2}
+.menu-links a{color:#b9c4bf;text-decoration:underline;text-underline-offset:3px}
+#install{border-color:#8ecbd7;color:#d8f3f8}
+#rot{color:#e2c28b;opacity:1}
+.stars{display:flex;gap:8px;justify-content:center;font-size:40px;line-height:1;margin:0}
+.stars span{color:#394046}
+.stars span.on{color:#f0c477;text-shadow:0 0 16px #e3ae57aa,0 2px 0 #3a280f}
+.record-banner{background:linear-gradient(90deg,#8e5a1f,#e6b95e,#8e5a1f);color:#1b1307;font-weight:900;letter-spacing:3px;padding:5px 20px;border-radius:7px;box-shadow:0 4px 14px #0007;animation:recpulse 1.3s ease-in-out infinite}
+@keyframes recpulse{50%{transform:scale(1.06);filter:brightness(1.15)}}
+.over-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:min(540px,100%)}
+.stat-tile{background:linear-gradient(145deg,#364349,#1a2227);border:1px solid #8c989344;border-radius:10px;padding:8px 6px;box-shadow:inset 0 1px #ffffff0d,0 4px 12px #0004}
+.stat-tile small{display:block;font-size:9px;letter-spacing:1.4px;color:#aeb9b5;opacity:1;max-width:none}
+.stat-tile b{font-size:19px;color:#f4ce88;font-variant-numeric:tabular-nums}
+.over-bal{margin:0 0 4px!important}
+@media (max-height:480px){
+  .scr{gap:6px;padding:10px 14px}
+  h1{font-size:42px!important}h2{font-size:28px!important;margin-bottom:2px}
+  #menu p{display:none}#menu button{padding:8px 20px}
+  .stars{font-size:26px}.record-banner{padding:3px 14px;font-size:12px}
+  .over-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.stat-tile{padding:5px 3px}.stat-tile small{font-size:7px;letter-spacing:.6px}.stat-tile b{font-size:13px}
+  #over{flex-direction:row;flex-wrap:wrap;align-content:center;justify-content:center}
+  #over>:not(button){flex:0 0 100%;margin-left:auto;margin-right:auto;max-width:560px}
+  #over>.stars{justify-content:center}
+}
