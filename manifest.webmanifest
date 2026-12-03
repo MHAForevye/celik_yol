@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Çelik Yol",
   "short_name": "Çelik Yol",
-  "description": "Taktik sürüş ve hayatta kalma arcade oyunu: devriyeleri aş, ajanlarla çatış, aracını geliştir.",
+  "description": "Araç inşa et, zombileri ez, teslimatı ulaştır.",
   "lang": "tr",
   "dir": "ltr",
   "start_url": "./index.html",

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#17191d">
-<meta name="description" content="Çelik Yol — taktik sürüş, devriyeler, gölge ajanları ve zorlu arazi. İnternet olmadan da oyna.">
+<meta name="description" content="Çelik Yol — araç inşa et, zombileri ez, teslimatı ulaştır. İnternet olmadan da oyna.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -22,7 +22,7 @@
   <div class="meter"><span>ARAÇ</span><i><b id="hp"></b></i></div>
   <div class="meter"><span>YAKIT</span><i><b id="fu"></b></i></div>
   <div class="meter nitro"><span>NİTRO</span><i><b id="bo"></b></i></div>
-  <span id="am">Atış 0</span><span id="zone">SANAYİ HATTI</span><span id="threat" class="hide">KAPI TEHDİDİ</span>
+  <span id="am">Ezilen 0</span><span id="zone">SANAYİ HATTI</span>
   <span id="di">0 m</span><span id="sp">0 km/s</span>
   <button id="pa" aria-label="Duraklat">Ⅱ</button>
 </div>
@@ -34,23 +34,22 @@
   </div>
   <div class="R">
     <button class="b s" data-k="brake">FREN</button>
-    <button class="b s fire" data-k="fire">ATEŞ</button>
     <button class="b" data-k="boost">NİTRO</button>
     <button class="b big" data-k="gas">GAZ</button>
   </div>
 </div>
 
 <div id="menu" class="scr">
-  <div class="eyebrow">ARCADE ARAÇ HAYATTA KALMA</div>
+  <div class="eyebrow">ZOMBİ TESLİMAT ARCADE</div>
   <h1>ÇELİK YOL</h1>
-  <p>Devriyeleri aş. Ajanları kapından uzak tut. Aracını parça parça kaybetmeden mümkün olduğunca ilerle.</p>
-  <button id="play" class="primary">OPERASYONA ÇIK</button>
+  <p>Ahşap ve demirden aracını kur. Zombilere bulaşmadan ez, kaç ve teslimatı ulaştır.</p>
+  <button id="play" class="primary">TESLİMATA ÇIK</button>
   <button id="gar">GARAJ</button>
   <button id="mapBtn">YOL HARİTASI</button>
   <button id="opts">AYARLAR</button>
   <button id="install" class="hide">UYGULAMAYI YÜKLE</button>
   <small id="rot" class="hide">↻ En iyi deneyim için telefonu yatay çevir</small>
-  <small>Klavye: ↑ gaz · ↓ fren · ←/→ denge · Shift nitro · Boşluk atış</small>
+  <small>Klavye: ↑ gaz · ↓ fren · ←/→ denge · Shift nitro</small>
   <div class="menu-links"><a href="privacy.html">Gizlilik Politikası</a><span>·</span><span>v4.0</span></div>
 </div>
 <div id="garage" class="scr hide"></div>
@@ -77,6 +76,7 @@
 </script>
 <script src="js/audio.js"></script>
 <script src="js/physics.js"></script>
+<script src="js/builder.js"></script>
 <script src="js/game.js"></script>
 <script>if ("serviceWorker" in navigator && location.protocol !== "file:") addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
 </body>

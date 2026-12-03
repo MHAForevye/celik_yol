@@ -3,8 +3,6 @@
   'use strict';
   const $ = id => document.getElementById(id), P = Physics, T = P.T;
   const cv = $('c'), g = cv.getContext('2d');
-  const agentArt = {};
-  if (typeof Image !== 'undefined') ['run','leap','land','climb'].forEach(pose => { const im = new Image(); im.src = 'assets/agent-' + pose + '.png'; agentArt[pose] = im; });
   let W = 0, H = 0, VW = 0, VH = 0, VOY = 0, S = 1, DPR = 1, dprCap = 2.25;
   const resize = () => {
     W = innerWidth; H = innerHeight;
@@ -28,7 +26,7 @@
     tires: ['Arazi lastikleri', 95, 'Yol tutuşunu ve frenlemeyi iyileştirir'],
     transmission: ['Şanzıman', 130, 'Hızlanma ve son hızı artırır'],
   };
-  const defaults = { coins: 0, best: 0, condition: 100, partWear: {}, paint: '#7c8585', lv: { engine: 0, fuel: 0, boost: 0, armor: 0, gun: 0, suspension: 0, tires: 0, transmission: 0 }, cfg: { soldiers: true, agents: true, doorAttack: true, partDamage: true, sound: true, music: true, haptics: true } };
+  const defaults = { coins: 0, build: null, best: 0, condition: 100, partWear: {}, paint: '#7c8585', lv: { engine: 0, fuel: 0, boost: 0, armor: 0, gun: 0, suspension: 0, tires: 0, transmission: 0 }, cfg: { partDamage: true, sound: true, music: true, haptics: true } };
   let sv = defaults;
   try {
     const old = JSON.parse(localStorage.getItem('zy') || '{}');
@@ -39,7 +37,7 @@
   const cost = k => Math.round(UP[k][1] * 1.55 ** sv.lv[k]);
 
   let mode = 'menu', paused = 0, inp = {}, mapReturn = 'menu';
-  let car, soldiers, agents, shots, enemyShots, pulses, debris, fx, pickups;
+  let car, zombies, shots, debris, fx, pickups, delivered;
   let cam, nextEnemy, nextPickup, fireCD, kills, dist, fuelMax, boostMax, runStarted, idle, crashT, landingCD = 0;
   let last = 0, smokeClock = 0, boostWasOn = false;
   let combo = 0, comboT = 0, bestCombo = 0, bonusCoins = 0, popups = [], hitFlash = 0, dustClock = 0, attractX = 140, perfAvg = 16.7, slowFrames = 0, clockT = 0;
@@ -94,11 +92,11 @@
       fuel: fuelMax, boost: boostMax, ammo: 18 + 8 * l.gun,
       health: clamp(Number(sv.condition == null ? 100 : sv.condition), 0, 100), parts: partHealth, detached, doorThreat: 0, doorSide: 'doorL',
       paint: ['#7c8585','#38566a','#8b3a32','#b49b66'].includes(sv.paint) ? sv.paint : '#7c8585', rpm: 900, gear: 1, impact: 0,
-      power: 520 * (1 + .12 * l.engine) * (1 + .055 * l.transmission), boostPower: 600, boosting: false, crash: clamp(Number(sv.condition == null ? 100 : sv.condition),0,100) <= 0 || (detached.wheelL && detached.wheelR),
+      power: 520 * Builder.stats(sv.build).powerMul * (1 + .12 * l.engine) * (1 + .055 * l.transmission), boostPower: 600, boosting: false, crash: clamp(Number(sv.condition == null ? 100 : sv.condition),0,100) <= 0 || (detached.wheelL && detached.wheelR),
     };
-    soldiers = []; agents = []; shots = []; enemyShots = []; pulses = []; debris = []; fx = []; pickups = [];
+    zombies = []; shots = []; debris = []; fx = []; pickups = [];
     cam = { x: car.x - 150, y: car.y - 250, shake: 0 };
-    nextEnemy = 620; nextPickup = 1200; fireCD = 0; kills = 0; dist = 0; runStarted = 0; idle = 0; crashT = 0; landingCD = 0;
+    delivered = 0; nextEnemy = 620; nextPickup = 1200; fireCD = 0; kills = 0; dist = 0; runStarted = 0; idle = 0; crashT = 0; landingCD = 0;
     combo = 0; comboT = 0; bestCombo = 0; bonusCoins = 0; popups = []; hitFlash = 0; dustClock = 0;
   }
 
@@ -117,18 +115,6 @@
   function casing(x, y) {
     if (fx.length < 240) fx.push({ x, y, vx: rand(-60, 20), vy: rand(-170, -90), l: .6, max: .6, c: '#d9b86a', s: 2.2, gy: 760 });
   }
-  function agentMuzzle(e) { return { x: e.x - 57, y: T(e.x) - 59.5 }; }
-  function agentFire(e) {
-    const m = agentMuzzle(e), lvl = e.lvl || 1;
-    const t = clamp((e.x - car.x) / 560, .05, .9);
-    const tx = car.x + car.vx * t * .8, ty = car.y - 12 + car.vy * t * .4;
-    const spread = rand(-1, 1) * (.075 - .009 * lvl);
-    const ang = Math.atan2(ty - m.y, tx - m.x) + spread, spd = 560 + 22 * lvl;
-    enemyShots.push({ x: m.x, y: m.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 1.3, kind: 'agent' });
-    e.flash = .085; e.recoil = 1;
-    spark(m.x, m.y, 3, '#ffd9a0', 110); casing(m.x + 30, m.y + 4);
-    if (window.AudioFX) AudioFX.play('agentshot');
-  }
   function detachPart(name) {
     if (car.detached[name]) return;
     car.detached[name] = true;
@@ -145,7 +131,7 @@
   }
   function damageCar(amount, source = 'shot', impactX = car.x + 20) {
     if (amount <= 0 || !car || mode !== 'run') return;
-    const reduction = 1 - .055 * sv.lv.armor;
+    const reduction = (1 - .055 * sv.lv.armor) / Builder.stats(sv.build).armorMul;
     const d = amount * reduction;
     if (window.AudioFX) AudioFX.play(source === 'pulse' ? 'emp' : source === 'door' ? 'warning' : 'impact');
     if (cam) cam.shake = Math.max(cam.shake || 0, source === 'pulse' ? 6.5 : 3.5);
@@ -163,129 +149,47 @@
     spark(car.x + rand(-36, 42), car.y + rand(-25, 20), 7, source === 'pulse' ? '#67d2e9' : '#ffc16b', 170);
     if (car.health <= 0) car.crash = true;
   }
-  function killEnemy(e) {
-    if (!e || !e.alive) return;
-    e.alive = 0; kills++;
+  // ---- Zombiler: yürür, hızlı geçersen ezilir, yavaşlarsan ısırır ----
+  const GOAL = 600; // teslimat mesafesi (m)
+  function killZombie(z) {
+    if (!z || !z.alive) return;
+    z.alive = 0; kills++;
     combo = comboT > 0 ? combo + 1 : 1; comboT = 3.4; bestCombo = Math.max(bestCombo, combo);
-    const gain = Math.round((e.type === 'agent' ? 14 : 9) * (1 + Math.min(combo - 1, 6) * .3));
-    bonusCoins += gain;
-    popup(e.x, T(e.x) - 78, '+' + gain + (combo > 1 ? '  x' + combo : ''), combo > 2 ? '#8fe3ff' : '#ffe2a1', combo > 2 ? 17 : 15);
-    if (combo === 3 || combo === 5 || combo === 8) { if (window.AudioFX) AudioFX.play('combo'); vibrate(30); }
+    const gain = Math.round(6 * (1 + Math.min(combo - 1, 6) * .3)); bonusCoins += gain;
+    popup(z.x, T(z.x) - 60, '+' + gain + (combo > 1 ? '  x' + combo : ''), '#a8e08c', 15);
     if (window.AudioFX) AudioFX.play('down');
-    spark(e.x, T(e.x) - 22, 16, e.type === 'agent' ? '#a8cbe2' : '#d7c28c', 210);
-    if (Math.random() < .16) pickups.push({ x: e.x, used: false });
+    spark(z.x, T(z.x) - 22, 14, '#7fae5a', 190);
   }
-
-  function spawnEncounter(x) {
-    const level = Math.min(5, 1 + Math.floor(dist / 450));
-    if (sv.cfg.soldiers) {
-      const count = 1 + ((Math.random() * Math.min(3, level)) | 0);
-      for (let i = 0; i < count; i++) soldiers.push({ type: 'soldier', x: x + i * rand(25, 42), y: 0, hp: 2 + Math.floor(level / 3), alive: 1, phase: rand(0, 6), cd: rand(.4, 1.6), facing: -1, elite: level >= 3 && Math.random() < .28, variant: (Math.random()*3)|0, flash: 0 });
-    }
-    if (sv.cfg.agents && Math.random() < .72) {
-      agents.push({ type: 'agent', x: x + rand(100, 190), y: 0, hp: 2 + (level >= 4 ? 1 : 0), alive: 1, phase: rand(0, 6), cd: rand(.5, 1.3), pulseCD: rand(2, 4), doorTime: 0, attached: false, facing: -1, jump: 0, jumpCD: rand(1.2, 2.8), lvl: level, aim: 0, burst: 0, burstCD: 0, flash: 0, recoil: 0 });
-    }
-  }
-
   function updateEnemies(dt) {
-    const targetAhead = car.x + VW / S + 750;
-    while (nextEnemy < targetAhead) {
-      spawnEncounter(nextEnemy);
-      nextEnemy += rand(520, 880);
+    while (nextEnemy < car.x + VW / S + 750) {
+      const n = 1 + ((Math.random() * (1 + dist / 250)) | 0);
+      for (let i = 0; i < Math.min(n, 6); i++) zombies.push({ x: nextEnemy + i * rand(30, 60), alive: 1, phase: rand(0, 6), spd: rand(25, 70), bite: 0, big: Math.random() < .12 });
+      nextEnemy += rand(380, 700);
     }
-    for (const e of soldiers) {
-      if (!e.alive) continue;
-      e.phase += dt * 5; e.y = T(e.x); e.flash = Math.max(0, (e.flash || 0) - dt);
-      const dx = e.x - car.x;
-      e.cd -= dt;
-      if (dx > 55 && dx < 650 && e.cd <= 0) {
-        e.cd = rand(1.05, 1.85) * (e.elite ? .82 : 1); e.flash = .09;
-        enemyShots.push({ x: e.x - 34, y: T(e.x) - 44, vx: -rand(500, 670), vy: rand(-22, 18), life: 1.5, kind: 'arc' });
-        spark(e.x - 34, T(e.x) - 44, 2, '#ffd9a0', 90); casing(e.x - 10, T(e.x) - 42);
-        if (window.AudioFX) AudioFX.play('shot');
-      }
-      if (Math.abs(dx) < 43 && Math.abs(car.y - (T(car.x) - 28)) < 65) {
-        killEnemy(e); car.vx *= 1 - .035 / (1 + .2 * sv.lv.armor);
-      }
+    for (const z of zombies) {
+      if (!z.alive) continue;
+      z.phase += dt * 5; z.bite = Math.max(0, z.bite - dt);
+      const dx = z.x - car.x, near = Math.abs(dx) < 46 && Math.abs(car.y - (T(car.x) - 28)) < 70;
+      if (near && Math.abs(car.vx) > 150 && !z.big) { killZombie(z); car.vx *= 1 - .02; continue; }
+      if (near && z.big && Math.abs(car.vx) > 260) { killZombie(z); car.vx *= .85; continue; }
+      if (near) { // yavaşsan zombi sana tutunur
+        if (z.bite <= 0) { z.bite = 1; damageCar(z.big ? 8 : 3.5, 'door', car.x + (dx > 0 ? 20 : -20)); car.doorSide = dx > 0 ? 'doorR' : 'doorL'; car.doorThreat = 1; }
+      } else if (dx > 40 && dx < 420) z.x -= z.spd * dt; else if (dx < -40 && dx > -420) z.x += z.spd * dt;
     }
-    for (const e of agents) {
-      if (!e.alive) continue;
-      e.phase += dt * 6; e.y = T(e.x); e.jump = Math.max(0, e.jump - dt); e.jumpCD -= dt;
-      const dx = e.x - car.x;
-      e.cd -= dt; e.pulseCD -= dt;
-      e.flash = Math.max(0, e.flash - dt); e.recoil = Math.max(0, e.recoil - dt * 9);
-      if (e.burst > 0) {
-        e.burstCD -= dt;
-        if (e.burstCD <= 0) { agentFire(e); e.burst--; e.burstCD = .11; if (e.burst <= 0) e.cd = rand(1.7, 2.7); }
-      } else if (e.aim > 0) {
-        e.aim -= dt;
-        if (e.aim <= 0) { e.burst = e.lvl >= 3 ? 3 : 2; e.burstCD = 0; }
-      } else if (dx > 80 && dx < 540 && e.cd <= 0 && !e.attached && e.jump <= 0) {
-        e.aim = .6 - .03 * (e.lvl || 1);
-        if (window.AudioFX) AudioFX.play('lock');
-      }
-      if (dx < 70 && (e.aim > 0 || e.burst > 0)) { e.aim = 0; e.burst = 0; e.cd = rand(.8, 1.4); }
-      if (dx > 60 && dx < 300 && e.pulseCD <= 0) {
-        e.pulseCD = rand(3.3, 4.8);
-        pulses.push({ x: e.x - 18, y: T(e.x) - 42, vx: -rand(190, 260), vy: -rand(180, 240), life: 2.2, spin: 0 });
-      }
-      const close = Math.abs(dx) < 58 && Math.abs(car.y - (T(car.x) - 28)) < 72;
-      if (!e.attached && e.aim <= 0 && e.burst <= 0 && dx > 90 && dx < 260 && e.jumpCD <= 0) { e.jump = .34; e.jumpCD = rand(2.4, 4.0); }
-      if (close && sv.cfg.doorAttack && speed() < 230) {
-        e.attached = true; e.doorTime += dt; e.x += (car.x - 20 - e.x) * Math.min(1, dt * 8);
-        if (e.doorTime < dt * 1.5 && window.AudioFX) AudioFX.play('warning');
-        car.doorSide = e.x < car.x ? 'doorL' : 'doorR';
-        car.doorThreat = Math.min(1, car.doorThreat + dt * .9);
-        if (e.doorTime > 1.15) {
-          damageCar(5.5, 'door', car.x - 10); e.doorTime = 0; e.flash = .09;
-          spark(car.x - 26, car.y - 6, 4, '#ffd9a0', 120); if (window.AudioFX) AudioFX.play('agentshot');
-        }
-      } else {
-        e.attached = false; e.doorTime = Math.max(0, e.doorTime - dt * 2.2);
-        if (car.doorThreat > 0) car.doorThreat = Math.max(0, car.doorThreat - dt * .65);
-        if (e.aim <= 0 && e.burst <= 0) { if (dx > 45 && dx < 170) e.x -= 48 * dt; else if (dx >= 170 && dx < 420) e.x -= 70 * dt; }
-      }
-      if (Math.abs(dx) < 38 && speed() > 280) {
-        killEnemy(e); e.x = -1e8;
-      }
-    }
-    soldiers = soldiers.filter(e => e.x > car.x - 500 && (e.alive || e.x > car.x - 100));
-    agents = agents.filter(e => e.x > car.x - 500 && (e.alive || e.x > car.x - 100));
+    zombies = zombies.filter(z => z.x > car.x - 600 && (z.alive || z.x > car.x - 100));
   }
-
-  function updateProjectiles(dt) {
-    fireCD -= dt;
-    if (inp.fire && car.ammo > 0 && fireCD <= 0) {
-      car.ammo--; fireCD = Math.max(.10, .22 - .018 * sv.lv.gun);
-      const co = Math.cos(car.a), si = Math.sin(car.a);
-      shots.push({ x: car.x + 38 * co + 42 * si, y: car.y + 38 * si - 42 * co, vx: 1100 * co + car.vx, vy: 1100 * si + car.vy, life: .8, power: 1 + (sv.lv.gun >= 5 ? 1 : 0) });
-      if (window.AudioFX) AudioFX.play('shot');
-      spark(car.x + 40, car.y - 23, 2, '#ffdb89', 100);
-    }
-    for (const b of shots) {
-      b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
-      for (const e of soldiers) if (e.alive && Math.abs(e.x - b.x) < 17 && Math.abs(T(e.x) - 38 - b.y) < 38) {
-        e.hp -= b.power; spark(b.x, b.y, 5, '#e8c37e', 125); b.life = 0; if (e.hp <= 0) killEnemy(e); break;
-      }
-      if (b.life > 0) for (const e of agents) if (e.alive && Math.abs(e.x - b.x) < 17 && Math.abs(T(e.x) - 38 - b.y) < 38) {
-        e.hp -= b.power; spark(b.x, b.y, 5, '#a6d2e5', 125); b.life = 0; if (e.hp <= 0) killEnemy(e); break;
-      }
-    }
-    for (const b of enemyShots) {
-      b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
-      if (Math.abs(b.x - car.x) < 34 && Math.abs(b.y - (car.y - 12)) < 34) {
-        damageCar(b.kind === 'agent' ? 4.4 : 5, 'shot', b.x); b.life = 0;
-      }
-    }
-    for (const p of pulses) {
-      p.vy += 360 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; p.spin += dt * 8;
-      if (Math.abs(p.x - car.x) < 38 && Math.abs(p.y - (car.y - 8)) < 42) {
-        damageCar(12, 'pulse', p.x); ring(car.x, car.y - 12, '#62c8e8'); p.life = 0;
-      } else if (p.y >= T(p.x) - 8) {
-        ring(p.x, T(p.x) - 7, '#62c8e8'); p.life = 0;
-      }
-    }
-    shots = shots.filter(b => b.life > 0); enemyShots = enemyShots.filter(b => b.life > 0); pulses = pulses.filter(b => b.life > 0);
+  function updateProjectiles() {}
+  function drawZombie(z) {
+    const y = T(z.x), s = z.big ? 1.45 : 1, w = Math.sin(z.phase), dir = Math.sign(car.x - z.x) || 1;
+    g.save(); g.translate(z.x, y); g.scale(dir * s, s);
+    g.fillStyle = '#00000033'; g.beginPath(); g.ellipse(0, 0, 16, 4, 0, 0, 7); g.fill();
+    g.strokeStyle = '#3d4a63'; g.lineWidth = 6; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(-3, -22); g.lineTo(-6 + w * 7, -1); g.moveTo(3, -22); g.lineTo(6 - w * 7, -1); g.stroke();
+    g.fillStyle = '#6a5b73'; g.fillRect(-9, -46, 18, 26);
+    g.strokeStyle = '#7fae5a'; g.lineWidth = 5; g.beginPath(); g.moveTo(5, -42); g.lineTo(24, -38 + w * 3); g.moveTo(5, -36); g.lineTo(22, -33 - w * 3); g.stroke();
+    g.fillStyle = '#8fc468'; g.beginPath(); g.arc(2, -55, 9, 0, 7); g.fill();
+    g.fillStyle = '#7a1f1f'; g.fillRect(4, -57, 3, 3); g.fillRect(-1, -52, 6, 2);
+    g.restore();
   }
 
   function update(dt) {
@@ -347,9 +251,9 @@
 
     const pct = v => (Math.round(clamp(v, 0, 100) * 2) / 2) + '%';
     setHud('hp', 'w', pct(car.health)); setHud('fu', 'w', pct(car.fuel / fuelMax * 100)); setHud('bo', 'w', pct(car.boost / boostMax * 100));
-    setHud('am', 't', 'Atış ' + car.ammo); setHud('di', 't', Math.floor(dist) + ' m'); setHud('sp', 't', Math.round(sp / 6) + ' km/s');
+    setHud('am', 't', 'Ezilen ' + kills); setHud('di', 't', Math.floor(dist) + ' m'); setHud('sp', 't', Math.round(sp / 6) + ' km/s');
     setHud('zone', 't', zoneAt(car.x).name);
-    const thr = car.doorThreat < .08; if (hc.thr !== thr) { hc.thr = thr; $('threat').classList.toggle('hide', thr); }
+    if (!delivered && dist >= GOAL) { delivered = 1; bonusCoins += 300; popup(car.x, car.y - 80, 'TESLİM EDİLDİ! +300', '#ffe27a', 22); over(); }
     if (oldX > car.x + 180) car.x = oldX - 180;
   }
 
@@ -380,10 +284,10 @@
     const lost = Object.keys(car.detached).length;
     const stars = km >= 1500 ? 3 : km >= 700 ? 2 : km >= 250 ? 1 : 0;
     const tile = (k, v) => `<div class="stat-tile"><small>${k}</small><b>${v}</b></div>`;
-    $('over').innerHTML = `<div class="eyebrow">OPERASYON RAPORU</div><h2>${car.health <= 0 || car.crash ? 'ARAÇ HAREKETSİZ' : 'YOLCULUK SONA ERDİ'}</h2>
+    $('over').innerHTML = `<div class="eyebrow">TESLİMAT RAPORU</div><h2>${delivered ? 'TESLİMAT TAMAM!' : car.health <= 0 || car.crash ? 'ARAÇ HAREKETSİZ' : 'TESLİMAT BAŞARISIZ'}</h2>
       <div class="stars" aria-label="${stars} yıldız">${[0, 1, 2].map(i => `<span class="${i < stars ? 'on' : ''}">★</span>`).join('')}</div>
       ${isRecord ? '<div class="record-banner">YENİ REKOR!</div>' : ''}
-      <div class="over-grid">${tile('MESAFE', km + ' m')}${tile('REKOR', sv.best + ' m')}${tile('ETKİSİZ', kills)}${tile('EN İYİ KOMBO', 'x' + Math.max(1, bestCombo))}${tile('KOPAN PARÇA', lost)}${tile('KAZANÇ', '₡ ' + earned)}</div>
+      <div class="over-grid">${tile('MESAFE', km + ' m')}${tile('REKOR', sv.best + ' m')}${tile('EZİLEN ZOMBİ', kills)}${tile('EN İYİ KOMBO', 'x' + Math.max(1, bestCombo))}${tile('KOPAN PARÇA', lost)}${tile('KAZANÇ', '₡ ' + earned)}</div>
       <p class="over-bal">Bakiye: <b>₡ ${sv.coins}</b></p>
       <button id="again" class="primary">TEKRAR DENE</button><button id="togar">GARAJ</button><button id="resultMap">HARİTA</button><button id="home">ANA MENÜ</button>`;
     show('over');
@@ -457,9 +361,6 @@
     mode = 'settings';
     const row = (key, title, note) => `<div class="setting"><span>${title}<small>${note}</small></span><button class="toggle" data-cfg="${key}">${sv.cfg[key] ? 'AÇIK' : 'KAPALI'}</button></div>`;
     $('settings').innerHTML = `<div class="eyebrow">OYUN TERCİHLERİ</div><h2>AYARLAR</h2>
-      ${row('soldiers', 'Asker devriyeleri', 'Yol üzerinde devriye birlikleri')}
-      ${row('agents', 'Gölge ajanları', 'Kapüşonlu parkur ajanları yaklaşır ve kapıyı zorlar')}
-      ${row('doorAttack', 'Kapı tehdidi', 'Yavaşladığında ajanlar kapıya tutunabilir')}
       ${row('partDamage', 'Parça hasarı', 'Araç parçaları hasar alır ve kopabilir')}
       ${row('sound', 'Ses efektleri', 'Motor, atış, darbe ve ikmal sesleri')}
       ${row('music', 'Müzik', 'Oyun içi ve menü müziği')}
@@ -550,151 +451,6 @@
     }
   }
 
-  function drawSoldier(e) {
-    const y = T(e.x), step = Math.sin(e.phase * 1.15), stride = step * 4.5;
-    const elite = !!e.elite;
-    const uniform = e.variant === 1 ? '#4b5145' : e.variant === 2 ? '#56534a' : '#3d4b43';
-    const vest = elite ? '#303b38' : '#344139';
-    g.save(); g.translate(e.x, y); g.scale(-1, 1);
-    // Contact shadow and subtle silhouette rim.
-    g.fillStyle = '#080b0d77'; g.beginPath(); g.ellipse(0, -1, 14, 3.5, 0, 0, Math.PI * 2); g.fill();
-    g.shadowColor = '#0c151b88'; g.shadowBlur = 7;
-    // Rear pack, radio aerial and hydration tube.
-    g.fillStyle = '#222d29'; g.beginPath(); g.roundRect(-14, -43, 10, 23, 4); g.fill();
-    g.fillStyle = '#53604a'; g.fillRect(-13, -39, 7, 7); g.fillRect(-13, -28, 7, 5);
-    g.strokeStyle = '#1e2926'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-10, -43); g.lineTo(-12, -57); g.stroke();
-    // Legs with articulated knees, straps and heavy boots.
-    const drawLeg = (hipX, swing) => {
-      g.lineCap = 'round'; g.lineJoin = 'round';
-      g.strokeStyle = '#1d2625'; g.lineWidth = 8;
-      g.beginPath(); g.moveTo(hipX, -20); g.lineTo(hipX + swing * .5, -10); g.lineTo(hipX + swing, -3); g.stroke();
-      g.strokeStyle = uniform; g.lineWidth = 6;
-      g.beginPath(); g.moveTo(hipX, -21); g.lineTo(hipX + swing * .5, -11); g.lineTo(hipX + swing, -4); g.stroke();
-      g.fillStyle = '#303a35'; g.beginPath(); g.roundRect(hipX + swing * .5 - 3.1, -14, 6.2, 6, 2); g.fill();
-      g.strokeStyle = '#68736a'; g.lineWidth = 1; g.beginPath(); g.moveTo(hipX - 2, -18); g.lineTo(hipX + swing * .5 - 1, -12); g.stroke();
-      g.fillStyle = '#111719'; g.beginPath(); g.roundRect(hipX + swing - 4, -5, 10, 5, 2); g.fill();
-      g.fillStyle = '#56605b'; g.fillRect(hipX + swing + 1, -2, 6, 1.2);
-      g.fillStyle = '#1a2222'; g.fillRect(hipX + swing - 2, -7, 4, 2);
-    };
-    drawLeg(-4, -stride); drawLeg(4, stride);
-    // Chest harness and armored vest.
-    const torso = g.createLinearGradient(-10, -46, 11, -22);
-    torso.addColorStop(0, '#657166'); torso.addColorStop(.42, vest); torso.addColorStop(1, '#1d2828');
-    g.fillStyle = uniform; g.beginPath(); g.moveTo(-7, -47); g.lineTo(7, -47); g.lineTo(10, -26); g.lineTo(6, -20); g.lineTo(-7, -20); g.lineTo(-10, -28); g.closePath(); g.fill();
-    g.fillStyle = torso; g.beginPath(); g.roundRect(-9, -46, 18, 24, 4); g.fill();
-    g.strokeStyle = '#172120'; g.lineWidth = 1.4; g.stroke();
-    // Shoulder guards and crossed webbing.
-    g.fillStyle = '#566252'; g.beginPath(); g.ellipse(-8, -43, 4.5, 4, -.4, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.ellipse(8, -43, 4.5, 4, .4, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = '#a0a08a'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-5, -44); g.lineTo(5, -24); g.moveTo(5, -44); g.lineTo(-5, -24); g.stroke();
-    // Magazine pouches, medical pouch and fasteners.
-    for (let i = 0; i < 3; i++) {
-      const px = -6 + i * 6;
-      g.fillStyle = i === 1 ? '#6b5d48' : '#222d29';
-      g.beginPath(); g.roundRect(px - 2.2, -34, 4.3, 7, 1.2); g.fill();
-      g.fillStyle = '#9c987d'; g.fillRect(px - 1.3, -33, 2.5, 1);
-      g.strokeStyle = '#11191a'; g.lineWidth = .7; g.strokeRect(px - 2.2, -34, 4.3, 7);
-    }
-    g.fillStyle = '#8b4a3f'; g.fillRect(-8, -27, 4, 4); g.fillStyle = '#e6d5b5'; g.fillRect(-7, -26, 2, 2);
-    g.fillStyle = '#212b29'; g.fillRect(5, -22, 5, 3);
-    // Neck, balaclava, face and helmet.
-    g.fillStyle = '#9a8d70'; g.fillRect(-3, -52, 6, 6);
-    const face = g.createLinearGradient(-5, -60, 5, -48);
-    face.addColorStop(0, '#b2a17d'); face.addColorStop(1, '#605b4e');
-    g.fillStyle = '#252d2b'; g.beginPath(); g.ellipse(0, -57, 6.3, 8, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = face; g.beginPath(); g.ellipse(1.5, -56, 4, 5, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#202827'; g.fillRect(-5, -59, 11, 3.5); // eye protection
-    g.fillStyle = elite ? '#d18b57' : '#8ca6a1'; g.fillRect(0, -59, 3.2, 1.2);
-    g.fillStyle = '#141b1d'; g.beginPath(); g.moveTo(-7, -60); g.quadraticCurveTo(-8, -71, 1, -71); g.quadraticCurveTo(9, -70, 8, -60); g.closePath(); g.fill();
-    g.fillStyle = elite ? '#6e5842' : '#72735d'; g.beginPath(); g.moveTo(-7, -64); g.quadraticCurveTo(0, -73, 8, -64); g.lineTo(8, -61); g.lineTo(-7, -61); g.closePath(); g.fill();
-    g.strokeStyle = '#222c2b'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(-6, -65); g.lineTo(7, -65); g.stroke();
-    g.fillStyle = '#3f4b45'; g.fillRect(-8, -62, 4, 2); g.fillRect(5, -62, 4, 2);
-    // Arm joints and tactical gloves.
-    g.lineCap = 'round'; g.strokeStyle = '#1d2826'; g.lineWidth = 7;
-    g.beginPath(); g.moveTo(-8, -43); g.lineTo(-12, -35); g.lineTo(-3, -31); g.stroke();
-    g.strokeStyle = '#596352'; g.lineWidth = 4.8; g.beginPath(); g.moveTo(-8, -43); g.lineTo(-12, -35); g.lineTo(-3, -31); g.stroke();
-    g.fillStyle = '#17201f'; g.beginPath(); g.roundRect(-5, -34, 6, 5, 2); g.fill();
-    g.strokeStyle = '#1d2826'; g.lineWidth = 7; g.beginPath(); g.moveTo(8, -43); g.lineTo(13, -38); g.lineTo(17, -42); g.stroke();
-    g.strokeStyle = '#596352'; g.lineWidth = 4.5; g.beginPath(); g.moveTo(8, -43); g.lineTo(13, -38); g.lineTo(17, -42); g.stroke();
-    g.fillStyle = '#17201f'; g.beginPath(); g.arc(18, -43, 3, 0, Math.PI * 2); g.fill();
-    // Rifle: stock, receiver, optic, handguard and muzzle.
-    g.shadowBlur = 0;
-    g.fillStyle = '#101719'; g.beginPath(); g.roundRect(1, -43, 24, 3.2, 1.1); g.fill();
-    g.fillStyle = '#37413e'; g.fillRect(7, -45, 9, 5); g.fillRect(17, -44, 6, 2.4);
-    g.fillStyle = '#18201f'; g.fillRect(22, -43.5, 11, 1.7); g.fillRect(31, -44.2, 3, 1.3);
-    g.fillStyle = '#202b2b'; g.fillRect(9, -47, 5, 2); g.fillRect(10, -48, 3, 1);
-    g.fillStyle = '#121819'; g.fillRect(13, -40, 3, 4.4); g.fillRect(3, -42, 2, 3);
-    g.strokeStyle = '#89918a'; g.lineWidth = .65; g.beginPath(); g.moveTo(8, -44); g.lineTo(21, -44); g.stroke();
-    g.strokeStyle = '#1c2523'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(12, -40); g.lineTo(14, -36); g.stroke();
-    // Shoulder patch, elite markings and tiny gear lights.
-    g.fillStyle = elite ? '#9e503e' : '#a18c5c'; g.beginPath(); g.roundRect(-10, -45, 4, 4, 1); g.fill();
-    g.fillStyle = '#d9d3bd'; g.fillRect(-9, -44, 2, 1);
-    g.fillStyle = '#c8b27a'; g.fillRect(7, -31, 1.2, 1.2);
-    if (e.flash > 0) {
-      g.save(); g.globalAlpha = Math.min(1, e.flash / .09); g.shadowColor = '#ffca73'; g.shadowBlur = 14;
-      g.fillStyle = '#fff0bc'; g.beginPath(); g.moveTo(34, -44); g.lineTo(41, -48); g.lineTo(38, -43); g.lineTo(43, -40); g.lineTo(35, -41); g.closePath(); g.fill(); g.restore();
-    }
-    g.restore();
-  }
-
-  // Ajanın nişan alıp ateş ettiği poz: koşu pozlarıyla aynı siyah kapüşonlu siluet, elinde kompakt silah.
-  function drawAgentAim(e) {
-    const rc = e.recoil || 0, ox = -rc * 3.6, bob = Math.sin(e.phase * .6) * .6;
-    g.save(); g.translate(0, bob); g.lineCap = 'round'; g.lineJoin = 'round';
-    const dark = '#0a0f15', mid = '#18222c';
-    const limb = (pts, w, inner) => {
-      g.strokeStyle = dark; g.lineWidth = w; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.stroke();
-      g.strokeStyle = inner || mid; g.lineWidth = w - 3.4; g.stroke();
-    };
-    limb([[-3, -32], [-11, -17], [-17, -5]], 10); limb([[4, -32], [13, -18], [17, -5]], 10);
-    g.fillStyle = dark; g.beginPath(); g.roundRect(-23, -9, 12, 6, 2.5); g.roundRect(11, -9, 12, 6, 2.5); g.fill();
-    g.fillStyle = '#eef3f4'; g.fillRect(-23, -4, 12, 2.2); g.fillRect(11, -4, 12, 2.2);
-    // Gövde (hafif öne eğik) ve göğüs şeritleri
-    const tg = g.createLinearGradient(-10, -66, 10, -30); tg.addColorStop(0, '#26323e'); tg.addColorStop(.5, '#121a22'); tg.addColorStop(1, '#0a0f15');
-    g.fillStyle = tg; g.strokeStyle = '#33424f'; g.lineWidth = 1.2;
-    g.beginPath(); g.moveTo(-11, -65); g.quadraticCurveTo(0, -69, 10, -65); g.lineTo(12, -36); g.lineTo(2, -29); g.lineTo(-10, -33); g.closePath(); g.fill(); g.stroke();
-    g.strokeStyle = '#eef3f4'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(-2, -54); g.lineTo(3, -50); g.lineTo(-2, -46); g.moveTo(3, -54); g.lineTo(8, -50); g.lineTo(3, -46); g.stroke();
-    g.strokeStyle = '#4a5864'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-10, -37); g.lineTo(11, -39); g.stroke();
-    // Arka (destek) kol
-    limb([[-1, -61], [13, -52], [30, -57]], 7.5);
-    // Kapüşon ve baş
-    g.fillStyle = '#0b1016'; g.beginPath(); g.arc(4, -73, 9.6, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.moveTo(-3, -81); g.quadraticCurveTo(-14, -73, -9, -62); g.lineTo(0, -64); g.closePath(); g.fill();
-    g.strokeStyle = '#2b3a47'; g.lineWidth = 1.2; g.beginPath(); g.arc(4, -73, 9.6, -2.6, .1); g.stroke();
-    g.fillStyle = '#04070a'; g.beginPath(); g.ellipse(9, -72, 4.6, 5.8, .1, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#b9eef6'; g.shadowColor = '#7fe0f2'; g.shadowBlur = 6; g.fillRect(9.2, -74, 2.6, 1.5); g.shadowBlur = 0;
-    // Ön kol ve silah (geri tepme ile)
-    limb([[6, -61], [20 + ox, -59.5], [35 + ox, -59]], 8.5);
-    g.fillStyle = '#eef3f4'; g.fillRect(28 + ox, -63, 3.2, 8);
-    g.fillStyle = '#1a2128'; g.strokeStyle = '#46535e'; g.lineWidth = .8;
-    g.beginPath(); g.roundRect(31 + ox, -63, 22, 7, 1.6); g.fill(); g.stroke();
-    g.fillStyle = '#74848f'; g.fillRect(33 + ox, -62.6, 17, 1.1);
-    g.fillStyle = '#10151a'; g.fillRect(52 + ox, -60.8, 5, 2.6); g.fillRect(56 + ox, -61.4, 1.6, 3.8);
-    g.fillStyle = '#161c22'; g.beginPath(); g.moveTo(34 + ox, -56); g.lineTo(40 + ox, -56); g.lineTo(38 + ox, -47); g.lineTo(33 + ox, -48); g.closePath(); g.fill();
-    g.fillStyle = '#0d1115'; g.fillRect(40 + ox, -56, 5, 9);
-    g.fillStyle = '#79d6e6'; g.fillRect(46 + ox, -56, 5, 1.8);
-    g.fillStyle = dark; g.beginPath(); g.arc(36.5 + ox, -57.6, 3.5, 0, Math.PI * 2); g.fill();
-    if (e.flash > 0) {
-      const a = Math.min(1, e.flash / .085); g.save(); g.globalAlpha = a; g.shadowColor = '#ffb04a'; g.shadowBlur = 18;
-      g.fillStyle = '#ffe9b0'; g.beginPath(); g.moveTo(58, -59.5); g.lineTo(69, -66); g.lineTo(64, -60); g.lineTo(76, -58.5); g.lineTo(65, -57); g.lineTo(70, -52); g.lineTo(59, -57.5); g.closePath(); g.fill();
-      g.fillStyle = '#ff9a3c'; g.beginPath(); g.arc(60, -59.5, 3.4, 0, Math.PI * 2); g.fill(); g.restore();
-    }
-    g.restore();
-  }
-  // Nişan alma uyarısı: lazer çizgisi ve ajanın üstünde uyarı işareti.
-  function drawAgentAlert(e) {
-    if (e.aim <= 0 || e.attached) return;
-    const m = agentMuzzle(e), tx = car.x, ty = car.y - 12, pulse = .5 + .5 * Math.sin(clockT * 38);
-    g.save(); g.strokeStyle = '#ff4a3a'; g.globalAlpha = .28 + .4 * pulse; g.lineWidth = 1.3; g.setLineDash([7, 5]);
-    g.shadowColor = '#ff2a1a'; g.shadowBlur = 6; g.beginPath(); g.moveTo(m.x, m.y); g.lineTo(tx, ty); g.stroke(); g.setLineDash([]);
-    g.fillStyle = '#ff5a48'; g.beginPath(); g.arc(tx, ty, 3 + 2 * pulse, 0, Math.PI * 2); g.fill();
-    if (Math.floor(e.aim * 16) % 2 === 0) {
-      g.globalAlpha = 1; g.shadowBlur = 0; const ax = e.x - 4, ay = T(e.x) - 104;
-      g.fillStyle = '#e23c2e'; g.beginPath(); g.moveTo(ax, ay - 13); g.lineTo(ax + 11, ay + 6); g.lineTo(ax - 11, ay + 6); g.closePath(); g.fill();
-      g.fillStyle = '#fff'; g.font = '900 12px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText('!', ax, ay + 4);
-    }
-    g.restore();
-  }
   function drawScreenFx() {
     const sp = Math.abs(car.vx);
     if (car.boosting || sp > 640) {
@@ -719,45 +475,6 @@
       g.fillStyle = combo > 4 ? '#8fe3ff' : '#ffe2a1'; g.fillText(t, cx, cy);
       g.fillStyle = '#0a1318aa'; g.fillRect(cx - 60, cy + 8, 120, 4); g.fillStyle = '#d7a35f'; g.fillRect(cx - 60, cy + 8, 120 * clamp(comboT / 3.4, 0, 1), 4); g.restore();
     }
-  }
-
-  function drawAgent(e) {
-    const jumpLift = e.jump > 0 ? Math.sin((1 - e.jump / .34) * Math.PI) * 30 : 0;
-    const base = e.attached ? car.y + 10 : T(e.x) - jumpLift;
-    const phase = Math.sin(e.phase * 1.55);
-    const pose = e.attached ? 'climb' : e.jump > 0 ? 'leap' : phase > .76 ? 'land' : 'run';
-    const img = agentArt[pose];
-    g.save();
-    if (!e.attached) {
-      g.fillStyle = '#070b10a0'; g.beginPath(); g.ellipse(e.x, T(e.x) - 1, 18, 4, 0, 0, Math.PI * 2); g.fill();
-    }
-    g.translate(e.x, base); g.scale(-1, 1);
-    g.shadowColor = '#9bdfff88'; g.shadowBlur = 13;
-    if (!e.attached && (e.aim > 0 || e.burst > 0 || e.flash > 0)) drawAgentAim(e);
-    else if (img && img.complete && img.naturalWidth) {
-      const h = e.attached ? 72 : 84;
-      const w = h * img.naturalWidth / img.naturalHeight;
-      g.drawImage(img, -w * .5, -h, w, h);
-      // Small cyan reflective details make the tactical silhouette readable at phone scale.
-      g.shadowBlur = 0; g.strokeStyle = '#9ad7e977'; g.lineWidth = 1.2;
-      g.beginPath(); g.moveTo(-w * .12, -h * .73); g.lineTo(-w * .02, -h * .67); g.stroke();
-      g.fillStyle = '#aee7f0'; g.globalAlpha = .65; g.beginPath(); g.arc(w * .02, -h * .82, 1.4, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
-    } else {
-      const swing = Math.sin(e.phase) * 5;
-      g.fillStyle = '#10151c'; g.beginPath(); g.moveTo(-12,-38); g.lineTo(9,-43); g.lineTo(14,-20); g.lineTo(5,-11); g.lineTo(-14,-14); g.closePath(); g.fill();
-      g.fillStyle = '#0b1016'; g.beginPath(); g.arc(2,-49,10,0,Math.PI*2); g.fill();
-      g.strokeStyle = '#10151c'; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath();
-      g.moveTo(-5,-15); g.lineTo(-15+swing,-2); g.moveTo(6,-15); g.lineTo(13-swing,-1);
-      g.moveTo(-8,-34); g.lineTo(-19,-24+swing); g.moveTo(8,-34); g.lineTo(19,-24-swing); g.stroke();
-      g.strokeStyle = '#d3e0df'; g.lineWidth = 3; g.beginPath(); g.moveTo(-5,-34); g.lineTo(7,-30); g.stroke();
-    }
-    if (e.attached) {
-      g.shadowBlur = 0; g.strokeStyle = '#d7f3ff'; g.lineWidth = 2.2;
-      g.beginPath(); g.moveTo(-13,-29); g.lineTo(-25,-21); g.stroke();
-      g.fillStyle = '#ffb45d'; g.beginPath(); g.arc(-24,-21,2.1,0,Math.PI*2); g.fill();
-      if (e.flash > 0) { g.globalAlpha = Math.min(1, e.flash / .09); g.shadowColor = '#ffb04a'; g.shadowBlur = 14; g.fillStyle = '#fff0bc'; g.beginPath(); g.moveTo(-27,-21); g.lineTo(-37,-26); g.lineTo(-33,-21); g.lineTo(-38,-17); g.closePath(); g.fill(); g.globalAlpha = 1; }
-    }
-    g.restore();
   }
 
   function drawCar() {
@@ -1087,12 +804,7 @@
       const y = T(p.x), col = p.kind==='repair'?'#7bd89b':p.kind==='nitro'?'#69cde5':p.kind==='ammo'?'#e6c47d':'#a4c77a';
       g.fillStyle = '#11191d'; g.fillRect(p.x - 11, y - 29, 22, 23); g.fillStyle = col; g.fillRect(p.x - 8, y - 26, 16, 17); g.fillStyle = '#27352b'; g.fillRect(p.x - 4, y - 22, 8, 9); g.fillStyle = '#f5e2bd'; g.fillRect(p.x - 3, y - 32, 6, 4);
     }
-    soldiers.forEach(e => e.alive && drawSoldier(e)); agents.forEach(e => e.alive && drawAgent(e)); agents.forEach(e => e.alive && drawAgentAlert(e));
-    for (const b of shots) { g.save(); g.strokeStyle = '#ffe7a8'; g.shadowColor = '#ffc76c'; g.shadowBlur = 9; g.lineWidth = 2.8; g.beginPath(); g.moveTo(b.x - 15, b.y); g.lineTo(b.x + 4, b.y); g.stroke(); g.restore(); }
-    for (const b of enemyShots) { g.save(); const ag = b.kind === 'agent'; g.lineCap = 'round'; g.strokeStyle = ag ? '#ff9a62' : '#ffd88a'; g.shadowColor = ag ? '#ff6a3c' : '#f8d48a'; g.shadowBlur = 8; g.lineWidth = 2.3; g.beginPath(); g.moveTo(b.x - b.vx * .03, b.y - b.vy * .03); g.lineTo(b.x, b.y); g.stroke(); g.fillStyle = '#fff3d6'; g.beginPath(); g.arc(b.x, b.y, 1.7, 0, Math.PI * 2); g.fill(); g.restore(); }
-    for (const p of pulses) {
-      g.save(); g.translate(p.x, p.y); g.rotate(p.spin); g.shadowColor = '#51d7f5'; g.shadowBlur = 13; g.fillStyle = '#2d95b4'; g.beginPath(); g.arc(0, 0, 7, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#c1f6ff'; g.lineWidth = 2; g.strokeRect(-5, -5, 10, 10); g.beginPath(); g.moveTo(-10,0); g.lineTo(10,0); g.moveTo(0,-10); g.lineTo(0,10); g.stroke(); g.restore();
-    }
+    zombies.forEach(z => z.alive && drawZombie(z));
     drawCar();
     debris.forEach(drawDebris);
     for (const f of fx) {
@@ -1146,7 +858,7 @@
 
   // Ana menüde araç yolda yavaşça ilerler; sahne canlı görünür.
   function attract(dt) {
-    if (soldiers.length || agents.length || shots.length || enemyShots.length || pulses.length || debris.length || fx.length || popups.length || pickups.length) { soldiers = []; agents = []; shots = []; enemyShots = []; pulses = []; debris = []; fx = []; popups = []; pickups = []; }
+    if (zombies.length || debris.length || fx.length || popups.length || pickups.length) { zombies = []; shots = []; debris = []; fx = []; popups = []; pickups = []; }
     attractX += 170 * dt; const x = attractX, sl = (T(x + 28) - T(x - 28)) / 56;
     car.x = x; car.y = T(x) - 29; car.a = Math.atan(sl) * .92; car.vx = 170; car.vy = 0; car.wr += 170 / 14 * dt; car.rpm = 1500;
     cam.x = car.x - .29 * VW / S; cam.y = car.y - .55 * VH / S; cam.shake = 0;

@@ -1,5 +1,5 @@
-const CACHE = 'celik-yol-v4-0';
-const CORE = ['./','./index.html','./style.css','./js/audio.js','./js/physics.js','./js/game.js','./manifest.webmanifest','./icon.svg','./privacy.html','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/icon-180.png','./assets/agent-run.png','./assets/agent-leap.png','./assets/agent-land.png','./assets/agent-climb.png'];
+const CACHE = 'celik-yol-v5-0';
+const CORE = ['./','./index.html','./style.css','./js/audio.js','./js/physics.js','./js/builder.js','./js/game.js','./manifest.webmanifest','./icon.svg','./privacy.html','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/icon-180.png'];
 self.addEventListener('install', event => { event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', event => { event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', event => {
