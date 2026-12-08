@@ -1,20 +1,30 @@
-// Çelik Yol — ızgara tabanlı araç tasarımı ve rijit gövde modeli.
+// Çelik Yol — ızgara tabanlı araç tasarımı ve rijit gövde modeli (v8: serbest tasarım).
 (function (g) {
   'use strict';
-  const CELL = 28, COLS = 8, ROWS = 5;
+  const CELL = 28, COLS = 12, ROWS = 8;
+  // cat: paletteki grup. price (cost) yalnızca bilgi/tasarruf bonusu içindir; tasarımı kısıtlamaz.
   const BLOCKS = {
-    wood:     { name: 'Ahşap',            short: 'AHŞAP',   mass: 1,   hp: 48,  cost: 5,  material: 'wood',   desc: 'Hafif ve ucuz; sert darbede kırılır.' },
-    iron:     { name: 'Demir',            short: 'DEMİR',   mass: 2.2, hp: 125, cost: 14, material: 'iron',   desc: 'Ağır ama çok dayanıklı.' },
-    wheel:    { name: 'Tekerlek',         short: 'TEKER',   mass: 1.4, hp: 56,  cost: 20, material: 'rubber', wheel: 1, radius: 13, desc: 'Aracı zeminde taşır ve sürüş sağlar.' },
-    bigwheel: { name: 'Büyük tekerlek',   short: 'BÜYÜK',   mass: 2.1, hp: 82,  cost: 32, material: 'rubber', wheel: 1, radius: 17, desc: 'Engellerde daha iyi tutuş ve açıklık.' },
-    engine:   { name: 'Motor',            short: 'MOTOR',   mass: 2.4, hp: 76,  cost: 30, material: 'engine',  power: 1500, desc: 'Araca sürüş gücü verir.' },
-    fan:      { name: 'Pervane',          short: 'PERVANE', mass: .85,hp: 42,  cost: 35, material: 'engine',  fan: 115, desc: 'Sürekli hafif itki üretir.' },
-    rocket:   { name: 'Roket',            short: 'ROKET',   mass: 1.25,hp: 34,  cost: 50, material: 'engine',  rocket: 1, desc: 'Tek kullanımlık güçlü itki.' },
-    spike:    { name: 'Ön kazık',         short: 'KAZIK',   mass: .9, hp: 68,  cost: 18, material: 'iron',   crush: 1, desc: 'Ön tarafta zombileri ezmeyi kolaylaştırır.' },
-    cargo:    { name: 'Teslimat kutusu',  short: 'KARGO',   mass: 1.05,hp: 78, cost: 0,  material: 'cargo',  cargo: 1, desc: 'Bitişe sağlam ulaşması gereken yük.' },
-    spring:   { name: 'Yay',             short: 'YAY',     mass: 1.1, hp: 58,  cost: 24, material: 'iron',   spring: 1, desc: 'İniş darbelerini yumuşatır.' },
-    shield:   { name: 'Kafes / kalkan',   short: 'KALKAN', mass: 1.5, hp: 108, cost: 24, material: 'iron',   shield: 1, desc: 'Zombilerin tutunmasını ve ısırmasını azaltır.' },
+    wood:     { name: 'Ahşap çerçeve',    short: 'Ahşap',   cat: 'frame',  mass: 1,    hp: 48,  cost: 5,   material: 'wood',   desc: 'Hafif ve ucuz çerçeve. Sert darbede kırılır.' },
+    iron:     { name: 'Demir çerçeve',    short: 'Demir',   cat: 'frame',  mass: 2.2,  hp: 125, cost: 14,  material: 'iron',   desc: 'Ağır ama çok dayanıklı.' },
+    shield:   { name: 'Kafes / kalkan',   short: 'Kafes',   cat: 'frame',  mass: 1.5,  hp: 108, cost: 24,  material: 'iron',   shield: 1, desc: 'Zombilerin tutunmasını ve ısırmasını azaltır.' },
+    wheel:    { name: 'Tekerlek',         short: 'Teker',   cat: 'wheel',  mass: 1.4,  hp: 56,  cost: 20,  material: 'rubber', wheel: 1, radius: 13, desc: 'Aracı zeminde taşır ve motordan gücü yola aktarır.' },
+    bigwheel: { name: 'Büyük tekerlek',   short: 'Büyük',   cat: 'wheel',  mass: 2.1,  hp: 82,  cost: 32,  material: 'rubber', wheel: 1, radius: 17, desc: 'Engellerde daha iyi tutuş ve açıklık.' },
+    engine:   { name: 'Motor',            short: 'Motor',   cat: 'power',  mass: 2.4,  hp: 76,  cost: 30,  material: 'engine', power: 1500, desc: 'Tekerlekleri döndürür. Tekerlek gerektirir.' },
+    plane:    { name: 'Uçak motoru',      short: 'Uçak',    cat: 'power',  mass: 3.1,  hp: 70,  cost: 120, material: 'engine', air: 1250, burn: .35, desc: 'Pervaneli uçak motoru: gazda ileri güçlü itki verir, tekerlek gerekmez.' },
+    jet:      { name: 'Jet motoru',       short: 'Jet',     cat: 'power',  mass: 3.6,  hp: 64,  cost: 260, material: 'engine', air: 2500, burn: .9, desc: 'Çok güçlü itki; yakıtı hızlı yer.' },
+    fan:      { name: 'Pervane',          short: 'Pervane', cat: 'power',  mass: .85,  hp: 42,  cost: 35,  material: 'engine', fan: 115, desc: 'Yakıt harcamadan sürekli hafif itki üretir.' },
+    rocket:   { name: 'Roket',            short: 'Roket',   cat: 'power',  mass: 1.25, hp: 34,  cost: 50,  material: 'engine', rocket: 1, desc: 'Tek kullanımlık güçlü itki.' },
+    spike:    { name: 'Ön kazık',         short: 'Kazık',   cat: 'extra',  mass: .9,   hp: 68,  cost: 18,  material: 'iron',   crush: 1, desc: 'Ön tarafta zombileri ezmeyi kolaylaştırır.' },
+    spring:   { name: 'Yay',              short: 'Yay',     cat: 'extra',  mass: 1.1,  hp: 58,  cost: 24,  material: 'iron',   spring: 1, desc: 'İniş darbelerini yumuşatır.' },
+    balloon:  { name: 'Balon',            short: 'Balon',   cat: 'extra',  mass: .25,  hp: 10,  cost: 12,  material: 'cloth',  lift: 1, desc: 'Aracı yukarı çeker. Hasar alınca patlar.' },
+    umbrella: { name: 'Şemsiye',          short: 'Şemsiye', cat: 'extra',  mass: .35,  hp: 22,  cost: 18,  material: 'cloth',  chute: 1, desc: 'Düşüşü yavaşlatır, inişi yumuşatır.' },
+    cargo:    { name: 'Teslimat kutusu',  short: 'Kargo',   cat: 'cargo',  mass: 1.05, hp: 78,  cost: 0,   material: 'cargo',  cargo: 1, desc: 'Zombi kuryenin bulunduğu kutu. Bitişe sağlam ulaşmalı.' },
   };
+  // Palet sırası: çerçeveler → tekerlekler → güç → ekstralar → kargo.
+  const ORDER = ['wood', 'iron', 'shield', 'wheel', 'bigwheel', 'engine', 'plane', 'jet', 'fan', 'rocket', 'spike', 'spring', 'balloon', 'umbrella', 'cargo'];
+  const CATS = { frame: 'Çerçeve', wheel: 'Tekerlek', power: 'Güç', extra: 'Ekstra', cargo: 'Kargo' };
+
+  // Eski (v7) küçük ızgaradaki varsayılan araç; yeni ızgarada ortalanarak yerleştirilir.
   const DEFAULT = [
     [null, null, 'cargo', null, null, null, null, null],
     [null, 'wood', 'engine', 'wood', null, null, null, null],
@@ -32,6 +42,22 @@
     }
     return out;
   }
+  function bounds(grid) {
+    let r0 = 1e9, r1 = -1, c0 = 1e9, c1 = -1;
+    (grid || []).forEach((row, r) => (row || []).forEach((id, c) => { if (BLOCKS[id]) { r0 = Math.min(r0, r); r1 = Math.max(r1, r); c0 = Math.min(c0, c); c1 = Math.max(c1, c); } }));
+    return r1 < 0 ? null : { r0, r1, c0, c1, w: c1 - c0 + 1, h: r1 - r0 + 1 };
+  }
+  // Mevcut tasarımı hücre sınırına göre ortalar (eski küçük ızgaralı kayıtları yeni ızgaraya taşır).
+  function recenter(grid, cols = COLS, rows = ROWS) {
+    const b = bounds(grid);
+    if (!b || b.w > cols || b.h > rows) return normalize(grid, cols, rows);
+    const dc = Math.floor((cols - b.w) / 2) - b.c0, dr = Math.min(rows - b.h, Math.floor((rows - b.h) / 2) + 1) - b.r0;
+    const out = normalize([], cols, rows);
+    for (let r = b.r0; r <= b.r1; r++) for (let c = b.c0; c <= b.c1; c++) if (BLOCKS[grid[r]?.[c]]) out[r + dr][c + dc] = grid[r][c];
+    return out;
+  }
+  const defaultGrid = (cols = COLS, rows = ROWS) => recenter(DEFAULT, cols, rows);
+
   function connectedComponents(grid) {
     const cells = [];
     for (let r = 0; r < grid.length; r++) for (let c = 0; c < (grid[r] || []).length; c++) {
@@ -53,12 +79,31 @@
     }
     return groups;
   }
+  // Araç olarak gidecek ana grup: kargoyu içeren, en güçlü / en büyük bağlı parça kümesi.
+  function groupScore(group) {
+    let s = group.length;
+    for (const cell of group) { const b = BLOCKS[cell.id]; s += (b.power || 0) / 150 + (b.air || 0) / 120 + (b.fan || 0) / 40 + (b.wheel ? 2 : 0); }
+    return s;
+  }
+  function pickMain(groups) {
+    const withCargo = groups.filter(gr => gr.some(cell => cell.id === 'cargo'));
+    if (!withCargo.length) return null;
+    return withCargo.slice().sort((a, b) => groupScore(b) - groupScore(a))[0];
+  }
+  // Ana gruba bağlı olmayan parçalar araçla gitmez; ana grup dışındaki hücreler boşaltılır.
+  function mainGrid(grid) {
+    const main = pickMain(connectedComponents(grid));
+    const out = grid.map(row => row.map(() => null));
+    if (main) for (const cell of main) out[cell.r][cell.c] = cell.id;
+    return out;
+  }
   function compile(sourceGrid, options = {}) {
     const rows = Number.isInteger(options.rows) ? options.rows : ROWS;
     const cols = Number.isInteger(options.cols) ? options.cols : COLS;
     const cellSize = Number.isFinite(options.cellSize) ? options.cellSize : CELL;
     const grid = normalize(sourceGrid, cols, rows), raw = [];
     let mass = 0, rawX = 0, rawY = 0, power = 0, fan = 0, rocket = 0, crush = 0, shield = 0, spring = 0, cargo = 0, hp = 0, cost = 0;
+    let air = 0, burn = 0, lift = 0, chute = 0, armorHp = 0, armorN = 0;
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
       const id = grid[r][c], spec = BLOCKS[id]; if (!spec) continue;
       const m = spec.mass, x = (c - (cols - 1) / 2) * cellSize, y = (r - (rows - 1) / 2) * cellSize;
@@ -67,6 +112,8 @@
       hp += spec.hp; cost += spec.cost; power += spec.power || 0; fan += spec.fan || 0;
       rocket += spec.rocket || 0; crush += spec.crush || 0; shield += spec.shield || 0;
       spring += spec.spring || 0; cargo += spec.cargo || 0;
+      air += spec.air || 0; burn += spec.burn || 0; lift += spec.lift || 0; chute += spec.chute || 0;
+      if (spec.material !== 'cloth') { armorHp += spec.hp; armorN++; }
     }
     const center = { x: mass ? rawX / mass : 0, y: mass ? rawY / mass : 0 };
     let inertiaRaw = 0;
@@ -77,39 +124,48 @@
     });
     const wheels = blocks.filter(b => b.spec.wheel).map(b => ({ key: b.key, id: b.id, x: b.x, y: b.y, radius: b.spec.radius || 13, mass: b.mass }));
     const wheelBottom = wheels.reduce((max, w) => Math.max(max, w.y + w.radius), -Infinity);
-    const armorMul = Math.max(.55, Math.min(1.5, hp / Math.max(1, blocks.length * 68)));
-    const stats = { blocks: blocks.length, mass, hp, power, wheels: wheels.length, cargo, crush, shield, fan, rocket, spring, cost, armorMul };
-    return { grid, cols, rows, cellSize, blocks, wheels, center, mass, inertia: Math.max(3600, inertiaRaw * .36), inertiaRaw, wheelBottom: Number.isFinite(wheelBottom) ? wheelBottom : 0, stats };
+    const blockBottom = blocks.reduce((max, b) => Math.max(max, b.y + cellSize * .46), -Infinity);
+    // Aracın en alçak noktası: tekerlekli tasarımda tekerlek tabanı, tekerleksiz tasarımda blok tabanı.
+    const bottom = Math.max(Number.isFinite(wheelBottom) ? wheelBottom : -Infinity, Number.isFinite(blockBottom) ? blockBottom : -Infinity);
+    const armorMul = Math.max(.55, Math.min(1.5, armorHp / Math.max(1, armorN * 68)));
+    const stats = { blocks: blocks.length, mass, hp, power, wheels: wheels.length, cargo, crush, shield, fan, rocket, spring, cost, armorMul, air, burn, lift, chute };
+    return { grid, cols, rows, cellSize, blocks, wheels, center, mass, inertia: Math.max(3600, inertiaRaw * .36), inertiaRaw,
+      wheelBottom: Number.isFinite(wheelBottom) ? wheelBottom : 0, bottom: Number.isFinite(bottom) ? bottom : 0, stats };
   }
+  // Araç hareket edebilir mi? (tekerlek+motor, uçak/jet motoru, pervane veya roket)
+  // Güç/kütle oranı: varsayılan araç ≈133. 60'ın altı ağır kalır.
+  const powerRatio = s => s.mass > 0 ? ((s.power || 0) + (s.air || 0) * .8 + (s.fan || 0) * 2) / s.mass : 0;
+  const canMove = s => (s.power > 0 && s.wheels > 0) || s.air > 0 || s.fan > 0 || s.rocket > 0;
   function stats(grid) {
-    const model = compile(grid), s = { ...model.stats, inertia: model.inertia };
-    s.valid = s.wheels >= 1 && s.power > 0 && s.cargo >= 1;
-    s.powerMul = s.valid ? Math.max(.42, Math.min(1.7, s.power / Math.max(1, s.mass) / 25)) : 1;
+    const model = compile(mainGrid(normalize(grid)));
+    const s = { ...model.stats, inertia: model.inertia };
+    s.valid = s.cargo >= 1 && canMove(s);
+    s.powerMul = s.valid ? Math.max(.42, Math.min(1.7, (s.power + s.air * .6) / Math.max(1, s.mass) / 25)) : 1;
     return s;
   }
+  // Serbest tasarım: yalnızca kargo ve hareket kabiliyeti zorunlu; kalan her şey uyarıdır.
   function validate(grid, rules = {}) {
-    const normalized = normalize(grid, rules.cols || COLS, rules.rows || ROWS), model = compile(normalized, rules), s = model.stats;
-    const errors = [], occupied = model.blocks;
-    if (!s.cargo) errors.push('En az bir teslimat kutusu yerleştir.');
-    if (!s.power) errors.push('Aracı hareket ettirmek için en az bir motor gerekli.');
-    if (!s.wheels) errors.push('Araca en az bir tekerlek tak.');
-    const groups = connectedComponents(normalized);
-    if (groups.length > 1) errors.push('Bütün parçalar 4 yönden birbirine bağlı tek bir araç oluşturmalı.');
-    const weakWheels = model.blocks.filter(b => b.spec.wheel).filter(b => {
-      const adjacent = [[b.r-1,b.c],[b.r+1,b.c],[b.r,b.c-1],[b.r,b.c+1]];
-      return !adjacent.some(([r,c]) => BLOCKS[normalized[r]?.[c]] && !BLOCKS[normalized[r][c]].wheel);
-    });
-    if (weakWheels.length) errors.push('Her tekerlek şasiye üstten veya yandan bağlı olmalı.');
-    const unsupported = model.blocks.filter(b => b.spec.wheel).filter(b => BLOCKS[normalized[b.r+1]?.[b.c]]);
-    if (unsupported.length) errors.push('Tekerleklerin altında başka blok olmamalı; tekerlekleri en alt sıraya yerleştir.');
-    if (rules.allowed) {
-      const notAllowed = occupied.filter(b => !rules.allowed.includes(b.id));
-      if (notAllowed.length) errors.push('Bu bölümde henüz açılmamış parçalar var: ' + [...new Set(notAllowed.map(b => BLOCKS[b.id].name))].join(', ') + '.');
+    const cols = rules.cols || COLS, rows = rules.rows || ROWS;
+    const normalized = normalize(grid, cols, rows), groups = connectedComponents(normalized);
+    const main = pickMain(groups), kept = mainGrid(normalized);
+    const model = compile(kept, { cols, rows, cellSize: rules.cellSize }), s = model.stats;
+    const total = normalized.reduce((n, row) => n + row.filter(Boolean).length, 0);
+    const loose = new Set();
+    const mainKeys = new Set((main || []).map(cell => cell.r * cols + cell.c));
+    normalized.forEach((row, r) => row.forEach((id, c) => { if (id && !mainKeys.has(r * cols + c)) loose.add(r * cols + c); }));
+    const errors = [], warnings = [];
+    if (!total) errors.push('Önce bir teslimat kutusu yerleştir.');
+    else if (!main) errors.push('Teslimat kutusu yerleştirilmemiş.');
+    else if (!canMove(s)) {
+      if (s.power > 0 && !s.wheels) errors.push('Motor tekerleksiz güç aktaramaz. Tekerlek ekle ya da uçak motoru kullan.');
+      else errors.push('Aracı hareket ettirecek bir şey ekle: motor + tekerlek, uçak motoru, pervane veya roket.');
     }
-    if (Number.isFinite(rules.maxBlocks) && s.blocks > rules.maxBlocks) errors.push('Blok sınırı aşıldı: ' + s.blocks + '/' + rules.maxBlocks + '.');
-    if (Number.isFinite(rules.maxCost) && s.cost > rules.maxCost) errors.push('Parça bütçesi aşıldı: ' + s.cost + '/' + rules.maxCost + ' kredi.');
-    return { valid: errors.length === 0, errors, grid: normalized, model, stats: s, groups };
+    if (loose.size) warnings.push(loose.size + ' parça araca bağlı değil; yola çıkmayacak.');
+    if (main && canMove(s) && s.power > 0 && !s.wheels && !s.air) warnings.push('Motorun gücü için tekerlek gerekli.');
+    if (main && s.rocket > 0 && !(s.power > 0 || s.air > 0 || s.fan > 0)) warnings.push('Yalnızca roketle uzun yol gidilmez; sürekli bir güç kaynağı ekle.');
+    if (main && canMove(s) && s.mass > 0 && powerRatio(s) < 60) warnings.push('Araç ağır kaldı; daha güçlü motor ekle ya da bazı parçaları çıkar.');
+    return { valid: errors.length === 0, errors, warnings, grid: normalized, mainGrid: kept, loose, model, stats: s, groups, main };
   }
 
-  g.Builder = { CELL, COLS, ROWS, BLOCKS, DEFAULT, normalize, clone, compile, stats, validate, connectedComponents };
+  g.Builder = { CELL, COLS, ROWS, BLOCKS, ORDER, CATS, DEFAULT, normalize, clone, bounds, recenter, defaultGrid, compile, stats, validate, connectedComponents, mainGrid, canMove, powerRatio, groupScore };
 })(typeof window !== 'undefined' ? window : globalThis);

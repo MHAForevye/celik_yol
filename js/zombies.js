@@ -2,11 +2,11 @@
 (function (g) {
   'use strict';
   const TYPES = {
-    walker:      { name: 'Yürüyen', speed: [24, 46], threshold: 140, damage: 3.5, scale: 1, color: '#83bd62', hp: 1 },
-    runner:      { name: 'Koşucu',  speed: [78, 112], threshold: 165, damage: 4.5, scale: .96, color: '#8ebc55', hp: 1 },
-    jumper:      { name: 'Sıçrayan',speed: [42, 66], threshold: 155, damage: 4, scale: 1.02, color: '#a4c66c', hp: 1, jump: 1 },
-    fatty:       { name: 'Şişman',  speed: [18, 30], threshold: 255, damage: 8, scale: 1.42, color: '#789d50', hp: 2 },
-    gravedigger: { name: 'Mezar bekçisi', speed: [28, 42], threshold: 310, damage: 11, scale: 1.72, color: '#6e8951', hp: 3, boss: 1 },
+    walker:      { name: 'Yürüyen', speed: [24, 46], threshold: 140, damage: 3.5, scale: 1, color: '#9ad94f', hp: 1 },
+    runner:      { name: 'Koşucu',  speed: [78, 112], threshold: 165, damage: 4.5, scale: .96, color: '#a6e24f', hp: 1 },
+    jumper:      { name: 'Sıçrayan',speed: [42, 66], threshold: 155, damage: 4, scale: 1.02, color: '#8fe06f', hp: 1, jump: 1 },
+    fatty:       { name: 'Şişman',  speed: [18, 30], threshold: 255, damage: 8, scale: 1.42, color: '#8ccb4d', hp: 2 },
+    gravedigger: { name: 'Mezar bekçisi', speed: [28, 42], threshold: 310, damage: 11, scale: 1.72, color: '#7db760', hp: 3, boss: 1 },
   };
   const fract = n => n - Math.floor(n);
   const hash = n => fract(Math.sin(n * 127.1 + 311.7) * 43758.5453123);

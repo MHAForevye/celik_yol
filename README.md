@@ -1,16 +1,15 @@
-# Çelik Yol: Zombi Teslimat — v7.1
+# Çelik Yol: Zombi Teslimat — v8.0
 
 **Araç kur, zombilerle dolu yoldan geç ve teslimat kutusunu bitişe ulaştır.** Çelik Yol; Bad Piggies tarzı ızgara tabanlı araç tasarımı, fizik tabanlı sürüş ve çizgi-film tarzı zombi aksiyonunu birleştiren çevrimdışı oynanabilen bir HTML5 Canvas oyunudur.
 
 ## Bu sürümde
 
-- **İnşa atölyesi:** ızgaraya parça yerleştir, sürükleyerek boya, sil, geri al/yinele, tasarımı bölüm bazında kaydet. Geçersiz tasarımın neden başlatılamadığı açıkça gösterilir.
-- **Blok tabanlı araç fiziği:** kütle merkezi ve atalet momenti tasarımdan hesaplanır. Her tekerlek kendi konumunda süspansiyon ve sürüş kuvveti üretir; blok köşeleri de zemin teması ve hasar hesabına katılır.
-- **11 parça:** ahşap, demir, tekerlek, büyük tekerlek, motor, pervane, roket, ön kazık, teslimat kutusu, yay ve kalkan.
-- **Hasar ve kopma:** blokların ayrı canı vardır. Bağlantısı kopan parçalar araçtan ayrılır; kargo koparsa teslimat başarısız olur.
-- **3 dünya / 15 bölüm:** çiftlik-orman, terk edilmiş şehir ve mezarlık-tünel temaları; bölüm başına tasarım kısıtı, hedef mesafe, yakıt, zombi grupları ve yıldız koşulları.
-- **5 zombi türü:** yürüyen, koşucu, sıçrayan, şişman ve mezar bekçisi. Hız, ağırlık ve ön kazık ezme gücünü etkiler; yavaş kalırsan zombiler araca tutunup hasar verir.
-- **Hayatta Kalma modu**, garaj yükseltmeleri, kayıtlı ilerleme, prosedürel ses/müzik, titreşim ve mobil dokunmatik kontroller.
+- **Çizgi film görünümü (Bad Piggies esintili):** parlak çimen şeritli, kaldırım taşı dokulu araziler; palmiyeli orman, gün batımlı şehir ve dolunaylı mezarlık dünyaları; yeşil yuvarlak butonlar, mavi ikon kareleri, köpüklü alt bar, krem paneller ve ahşap tabelalar. Görsel dosya yok: her şey Canvas 2D ve SVG ile çizilir.
+- **Serbest araç tasarımı:** parça kilidi, blok sınırı ve bütçe engeli yok. Her bölümde 12×8 ızgara ve tüm parçalar açık. Yalnızca teslimat kutusu ve aracı hareket ettirecek bir güç kaynağı gerekir; araca bağlı olmayan parçalar kırmızı çizgiyle gösterilir ve yola çıkmaz. Tekerleksiz kızaklar da çalışır.
+- **15 parça:** ahşap çerçeve, demir çerçeve, kafes, tekerlek, büyük tekerlek, motor, **uçak motoru**, **jet motoru**, pervane, roket, ön kazık, yay, **balon**, **şemsiye** ve teslimat kutusu. Fiyat bilgidir; bütçenin altında kalan araçlar "tasarruf bonusu" kazanır.
+- **Yeni atölye:** canvas ızgara, parçaların gerçek çizimleri, ağırlık merkezi işareti, sürükleyerek boya, silgi, geri al/yinele, "araç ağır" uyarısı ve bölüm bazında kayıt.
+- **Zombiler:** yürüyen (3 görünüm), koşucu, sıçrayan, şişman ve mezar bekçisi; ezilince yıldız ve bulutlarla havaya fırlar. Teslimat kutusundaki zombi kurye duruma göre yüz ifadesini değiştirir.
+- **Blok tabanlı fizik, hasar ve kopma**, 3 dünya / 15 bölüm, Hayatta Kalma modu, garaj yükseltmeleri, prosedürel ses/müzik, titreşim ve dokunmatik kontroller.
 - **PWA / çevrimdışı önbellek:** harici kütüphane, CDN, reklam, analiz veya oyun sunucusu yok.
 
 ## Nasıl çalıştırılır?

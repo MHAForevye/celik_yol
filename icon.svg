@@ -1,56 +1,46 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Çelik Yol ahşap araç ve zombi simgesi">
-<defs>
- <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#28463e"/><stop offset=".55" stop-color="#17272a"/><stop offset="1" stop-color="#111920"/></linearGradient>
- <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f0bd72"/><stop offset="1" stop-color="#7d8f61"/></linearGradient>
- <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#e2b06d"/><stop offset="1" stop-color="#85502c"/></linearGradient>
- <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e2e5d7"/><stop offset=".45" stop-color="#7d918e"/><stop offset="1" stop-color="#394b4d"/></linearGradient>
- <linearGradient id="tire" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#3b4647"/><stop offset="1" stop-color="#080d10"/></linearGradient>
- <filter id="shadow" x="-30%" y="-30%" width="160%" height="180%"><feGaussianBlur stdDeviation="9"/></filter>
- <pattern id="grain" width="48" height="18" patternUnits="userSpaceOnUse"><path d="M2 5h18m8 7h15M8 16h10" stroke="#5d341f" stroke-opacity=".27" stroke-width="2" stroke-linecap="round"/></pattern>
-</defs>
-<rect width="512" height="512" rx="112" fill="url(#bg)"/>
-<circle cx="255" cy="230" r="186" fill="url(#sky)" stroke="#e6c184" stroke-width="9"/>
-<path d="M80 290q55-70 111-25t97-7q61-61 146 31v81H80z" fill="#476653" opacity=".9"/>
-<path d="M75 341q110-44 198-3t166-1v61H75z" fill="#273c35"/>
-<path d="M40 393q125-55 238-22t194-2v97H40z" fill="#1c282b"/>
-<ellipse cx="260" cy="411" rx="190" ry="28" fill="#000" opacity=".38" filter="url(#shadow)"/>
-<!-- compact wooden delivery buggy -->
-<g stroke="#172024" stroke-linejoin="round" stroke-linecap="round">
- <path d="M90 330l30-54h208l67 35 24 50-20 23H105z" fill="url(#wood)" stroke-width="13"/>
- <path d="M107 321h258l31 27H93z" fill="#72452c" stroke-width="8"/>
- <path d="M122 285h188v63H122z" fill="url(#wood)" stroke-width="9"/>
- <path d="M122 285h188v63H122z" fill="url(#grain)" stroke="none"/>
- <path d="M132 297h167M132 318h167M132 338h167" stroke="#f0c17c" stroke-opacity=".44" stroke-width="4"/>
- <path d="M311 290l26-18 35 14 14 43-75 7z" fill="url(#steel)" stroke-width="8"/>
- <path d="M325 292l25-8 15 17-40 3z" fill="#c2ded5" stroke-width="5"/>
- <path d="M90 344l-22 16 5 17 39-2 10-22" fill="#b6c6bd" stroke-width="8"/>
- <path d="M78 362l-23-6-18 15 24 12 28-3" fill="#b6c6bd" stroke-width="8"/>
- <path d="M122 279l0-12m19 12v-12m151 12v-12" stroke="#e9d6a8" stroke-width="6"/>
- <path d="M116 275l-8-7m42 7l8-7m126 7l8-7" stroke="#28383a" stroke-width="4"/>
- <path d="M115 374h250" stroke="#d9b175" stroke-width="9"/>
- <circle cx="155" cy="380" r="45" fill="url(#tire)" stroke-width="13"/>
- <circle cx="155" cy="380" r="22" fill="url(#steel)" stroke-width="8"/>
- <circle cx="155" cy="380" r="7" fill="#253035" stroke="none"/>
- <circle cx="338" cy="380" r="45" fill="url(#tire)" stroke-width="13"/>
- <circle cx="338" cy="380" r="22" fill="url(#steel)" stroke-width="8"/>
- <circle cx="338" cy="380" r="7" fill="#253035" stroke="none"/>
- <path d="M385 326l33-10 19 12-17 12-37-3z" fill="#d9e0d3" stroke-width="7"/>
- <path d="M405 315l17-22 10 24m-1-4l16-15 2 25" fill="#d9e0d3" stroke-width="6"/>
-</g>
-<!-- friendly zombie passenger -->
-<g stroke="#25352e" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
- <path d="M255 246q-12-31 8-55l25-8 28 14 8 41-16 28-46 1z" fill="#89ae65"/>
- <path d="M273 245l-18 37 8 10 30-20m15-34l18 23-6 12-28-13" fill="#779d5a"/>
- <path d="M253 195q-8-26 14-45 27-18 49 4l9 32-18 21-43-3z" fill="#9bc277"/>
- <path d="M268 183q8-9 17 0m13-2q9-7 16 2" fill="none" stroke="#344b38" stroke-width="5"/>
- <ellipse cx="278" cy="183" rx="7" ry="9" fill="#f6e6ad" stroke="none"/>
- <ellipse cx="310" cy="183" rx="7" ry="9" fill="#f6e6ad" stroke="none"/>
- <circle cx="280" cy="185" r="3" fill="#26352c" stroke="none"/><circle cx="311" cy="185" r="3" fill="#26352c" stroke="none"/>
- <path d="M285 211q13 7 25-2" fill="none" stroke="#40513a" stroke-width="5"/>
- <path d="M258 165l-2-20 23 7m26-1l21-12 3 26" fill="#b6cb83"/>
- <path d="M262 221l-15 19" fill="none" stroke="#b4d18c" stroke-width="8"/>
-</g>
-<path d="M88 439h337" stroke="#e8c17b" stroke-width="8" stroke-linecap="round" opacity=".9"/>
-<path d="M120 454h272" stroke="#5c9e75" stroke-width="6" stroke-linecap="round"/>
-<g fill="#f7e4bb"><circle cx="106" cy="114" r="8"/><circle cx="389" cy="129" r="6"/><circle cx="414" cy="218" r="5"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Çelik Yol">
+  <defs>
+    <clipPath id="r"><rect width="512" height="512" rx="112"/></clipPath>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#76cbfb"/><stop offset=".55" stop-color="#c9f1d8"/><stop offset="1" stop-color="#fff4a0"/></linearGradient>
+    <radialGradient id="sun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fffbd0" stop-opacity=".95"/><stop offset="1" stop-color="#fffbd0" stop-opacity="0"/></radialGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2cb7e"/><stop offset="1" stop-color="#a96d2c"/></linearGradient>
+    <linearGradient id="crate" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb85c"/><stop offset="1" stop-color="#b3692a"/></linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1f3ec"/><stop offset="1" stop-color="#767d86"/></linearGradient>
+    <linearGradient id="red" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6a47"/><stop offset="1" stop-color="#b92a18"/></linearGradient>
+  </defs>
+  <g clip-path="url(#r)">
+    <rect width="512" height="512" fill="url(#sky)"/>
+    <circle cx="410" cy="110" r="150" fill="url(#sun)"/><circle cx="410" cy="110" r="48" fill="#fffbd0"/>
+    <path d="M0 330C90 280 170 300 250 320S420 300 512 270V512H0z" fill="#78c768"/>
+    <path d="M0 380C100 340 200 370 300 360S440 340 512 350V512H0z" fill="#4aae45"/>
+    <path d="M70 372c-6-90 6-170 40-220M110 152c-40-30-80-20-110 20M110 152c30-34 70-44 108-24M110 152c-20-20-30-50-18-86M110 152c22-6 56 8 70 34" fill="none" stroke="#2c8a3a" stroke-width="12" stroke-linecap="round"/>
+    <!-- zemin: çimen bandı + kaya -->
+    <path d="M0 416C120 398 260 424 512 404V512H0z" fill="#34808a"/>
+    <g fill="#43979f" stroke="#143641" stroke-width="3"><ellipse cx="70" cy="456" rx="46" ry="22"/><ellipse cx="170" cy="478" rx="50" ry="22"/><ellipse cx="290" cy="452" rx="46" ry="22"/><ellipse cx="400" cy="478" rx="52" ry="22"/><ellipse cx="480" cy="446" rx="40" ry="20"/></g>
+    <path d="M-10 412C120 392 260 420 522 400" fill="none" stroke="#3d7b12" stroke-width="26" stroke-linecap="round"/>
+    <path d="M-10 410C120 390 260 418 522 398" fill="none" stroke="#93da3a" stroke-width="18" stroke-linecap="round"/>
+    <path d="M-10 404C120 384 260 412 522 392" fill="none" stroke="#d6f87e" stroke-width="6" stroke-linecap="round"/>
+    <!-- araç -->
+    <ellipse cx="256" cy="416" rx="150" ry="9" fill="#0f2d0a" opacity=".3"/>
+    <g stroke="#4a2a10" stroke-width="5" stroke-linejoin="round">
+      <path fill="url(#wood)" fill-rule="evenodd" d="M82 238h86v78H82zM96 252v50h58V252z"/>
+      <path fill="url(#wood)" fill-rule="evenodd" d="M168 238h86v78h-86zM182 252v50h58V252z"/>
+    </g>
+    <g stroke="#252b30" stroke-width="5" stroke-linejoin="round"><path fill="url(#steel)" fill-rule="evenodd" d="M254 238h86v78h-86zM268 252v50h58V252z"/><path d="M270 254l54 46" stroke-width="12" stroke="#252b30"/><path d="M270 254l54 46" stroke-width="7" stroke="#aab1b6"/></g>
+    <rect x="338" y="246" width="66" height="64" rx="12" fill="url(#red)" stroke="#561a10" stroke-width="5"/>
+    <rect x="396" y="244" width="14" height="68" rx="6" fill="url(#steel)" stroke="#252b30" stroke-width="4"/>
+    <path d="M424 262c-10 20-8 42 0 60 12-12 12-44 0-60z" fill="#d89a3c" stroke="#4a2a10" stroke-width="4"/>
+    <!-- kargo kasası ve zombi kurye -->
+    <rect x="258" y="152" width="78" height="82" rx="12" fill="url(#crate)" stroke="#4a2a10" stroke-width="5"/>
+    <circle cx="297" cy="190" r="29" fill="#f1c556" stroke="#4a2a10" stroke-width="4"/><circle cx="297" cy="190" r="24" fill="#bfeaff"/>
+    <ellipse cx="297" cy="194" rx="21" ry="20" fill="#8fd04b" stroke="#27440f" stroke-width="3.5"/>
+    <path d="M277 186q0-26 20-26t20 26q-20-8-40 0z" fill="#3a8cf0" stroke="#143641" stroke-width="3"/>
+    <circle cx="288" cy="193" r="8" fill="#fff" stroke="#27440f" stroke-width="2.5"/><circle cx="307" cy="192" r="8.5" fill="#fff" stroke="#27440f" stroke-width="2.5"/>
+    <circle cx="290" cy="194" r="3.6" fill="#1d2d0b"/><circle cx="309" cy="193" r="3.8" fill="#1d2d0b"/>
+    <path d="M286 206q11 11 22 0" fill="none" stroke="#27440f" stroke-width="3.2" stroke-linecap="round"/>
+    <!-- tekerlekler -->
+    <g stroke="#101215" stroke-width="5"><circle cx="124" cy="346" r="42" fill="#34373d"/><circle cx="124" cy="346" r="26" fill="#eceee6"/><circle cx="124" cy="346" r="9" fill="#ff9a2c"/>
+      <circle cx="372" cy="342" r="54" fill="#34373d"/><circle cx="372" cy="342" r="36" fill="#f0b45e"/><circle cx="372" cy="342" r="11" fill="#e44b34"/></g>
+    <g fill="#ffe66a" stroke="#a56b00" stroke-width="3" stroke-linejoin="round"><path d="M92 112l8 17 19 2-14 12 4 19-17-9-17 9 4-19-14-12 19-2z"/></g>
+  </g>
 </svg>

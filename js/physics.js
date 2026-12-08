@@ -19,7 +19,7 @@
   }
   function step(c, input, dt, P) {
     const model = c.model;
-    if (!model || !model.wheels?.length) {
+    if (!model) {
       c.vy = (c.vy || 0) + G * dt; c.y += c.vy * dt; return { hits: [] };
     }
     let ax = 0, ay = G, tq = 0, contacts = 0, wheelContacts = 0, landingImpulse = 0, hits = [];
@@ -43,7 +43,8 @@
       const Fn = Math.max(0, spring * Math.min(pen, 24) - damp * vn);
       const wear = clamp((c.blockHP?.[w.key] ?? 1) / (model.blocks.find(b => b.key === w.key)?.hp || 56), .18, 1);
       const grip = traction * (.48 + .62 * wear) * (w.id === 'bigwheel' ? 1.22 : 1);
-      const drive = gas ? Math.min((P.power || model.stats.power || 500) / driveCount, Fn * grip * 1.15) : 0;
+      const drivePower = Number.isFinite(P.power) ? P.power : (model.stats.power || 0);
+      const drive = gas ? Math.min(drivePower / driveCount, Fn * grip * 1.15) : 0;
       const brake = input.brake ? 2.25 : .16;
       const Ft = drive - brake * vt;
       ax += Fn * nx + Ft * tx; ay += Fn * ny + Ft * ty;
@@ -53,6 +54,13 @@
     }
     // Pervane bloğu hafif sürekli itki üretir; roket yalnızca tek sefer tetiklenir.
     if ((model.stats.fan || 0) > 0) { ax += co * model.stats.fan * (model.stats.fan > 200 ? .7 : 1); ay += si * model.stats.fan * .28; }
+    // Uçak ve jet motorları gazda, aracın baktığı yönde itki verir (tekerlek gerekmez).
+    const air = Number.isFinite(P.air) ? P.air : (model.stats.air || 0);
+    if (gas && air > 0) { ax += co * air; ay += si * air; }
+    // Balonlar yukarı çeker; hızlı yükselişte hava direnci devreye girer. Şemsiye düşüşü yavaşlatır.
+    const lift = model.stats.lift || 0, chute = model.stats.chute || 0;
+    if (lift > 0) { ay -= lift * 260; if (c.vy < 0) ay -= c.vy * lift * .8; }
+    if (chute > 0 && c.vy > 0) ay -= chute * 5 * c.vy;
     if (input.rocket && c.rocketReady && (model.stats.rocket || 0) > 0) {
       ax += co * 1650; ay += si * 1650; c.rocketReady = false; c.rocketBurn = .75;
     }
@@ -96,7 +104,7 @@
     // Kuvvetler kütleye; açısal kuvvet kütle merkezinden hesaplanan atalet momentine bölünür.
     c.ground = contacts > 0;
     if (landingImpulse > 0) c.impact = Math.max(c.impact || 0, landingImpulse);
-    if (gas) c.fuel = Math.max(0, c.fuel - dt);
+    if (gas) c.fuel = Math.max(0, c.fuel - dt * (1 + (model.stats.burn || 0)));
     if (input.boost && c.boost > 0) { ax += co * (P.boost || 600); ay += si * (P.boost || 600); c.boost = Math.max(0, c.boost - dt); c.boosting = true; }
     else c.boosting = false;
     const steer = (input.tr ? 1 : 0) - (input.tl ? 1 : 0);
