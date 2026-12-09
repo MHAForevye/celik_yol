@@ -15,6 +15,9 @@
     const d = ((x - 300) % 2100 + 2100) % 2100;
     y -= 34 * sm(400, 700, d) * (1 - sm(900, 1200, d));
     y += 13 * sm(1350, 1420, d) * (1 - sm(1500, 1570, d));
+    // v9: atlama rampaları (zorlukla büyür)
+    const r = ((x - 900) % 1900 + 1900) % 1900;
+    if (x > 900) y -= Math.max(0, hills - .8) * 26 * sm(0, 220, r) * (1 - sm(235, 310, r));
     return y;
   }
   function step(c, input, dt, P) {

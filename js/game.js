@@ -3,7 +3,7 @@
   'use strict';
   const $ = id => document.getElementById(id), P = Physics, T = (x, level) => P.T(x, level || activeLevel);
   const cv = $('c'), g = cv.getContext('2d');
-  let W = 0, H = 0, VW = 0, VH = 0, VOY = 0, S = 1, DPR = 1, dprCap = 2.25;
+  let W = 0, H = 0, VW = 0, VH = 0, VOY = 0, S = 1, DPR = 1, dprCap = 2;
   const resize = () => {
     W = innerWidth; H = innerHeight;
     DPR = Math.min(dprCap, Math.max(1, window.devicePixelRatio || 1));
@@ -38,8 +38,8 @@
   let mode = 'menu', paused = 0, inp = {}, mapReturn = 'menu';
   let activeLevel = null, buildLevel = null, buildReturn = 'levels', editGrid = null, selectedBlock = 'wood', buildUndo = [], buildRedo = [], buildPointerDown = false, lastPaintCell = '', lastCheck = null, hoverCell = null;
   let car, zombies, debris, fx, pickups, delivered;
-  let cam, nextEnemy, nextPickup, kills, dist, fuelMax, boostMax, runStarted, idle, crashT, landingCD = 0;
-  let last = 0, accumulator = 0, smokeClock = 0;
+  let cam, nextHorde, nextEnemy, nextPickup, kills, dist, fuelMax, boostMax, runStarted, idle, crashT, landingCD = 0;
+  let last = 0, accumulator = 0, smokeClock = 0, hitStop = 0, frameNo = 0;
   let combo = 0, comboT = 0, bestCombo = 0, bonusCoins = 0, popups = [], hitFlash = 0, dustClock = 0, attractX = 140, perfAvg = 16.7, slowFrames = 0, clockT = 0;
   const vibrate = ms => { if (sv.cfg.haptics && navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} } };
 
@@ -100,7 +100,7 @@
     const model = Builder.compile(check.mainGrid, rules), st = model.stats;
     fuelMax = (activeLevel?.fuel || 22) + 3 * l.fuel; boostMax = 2.4 + .65 * l.boost;
     const blockHP = Object.fromEntries(model.blocks.map(b => [b.key, b.hp]));
-    const upg = (1 + .12 * l.engine) * (1 + .055 * l.transmission), cond = clamp(Number(sv.condition == null ? 100 : sv.condition), 0, 100);
+    const upg = (1 + .12 * l.engine) * (1 + .055 * l.transmission), cond = clamp(Number(sv.condition ?? 100), 60, 100);
     car = {
       x: 100, y: T(100, activeLevel) - model.bottom - 5, vx: 0, vy: 0, a: 0, w: 0, wr: 0,
       fuel: fuelMax, boost: boostMax, health: cond,
@@ -111,7 +111,7 @@
     };
     zombies = []; debris = []; fx = []; pickups = [];
     cam = { x: car.x - 150, y: car.y - 250, shake: 0 };
-    delivered = 0; nextEnemy = activeLevel?.zombies?.safeStart || 620; nextPickup = 1200; kills = 0; dist = 0; runStarted = 0; idle = 0; crashT = 0; landingCD = 0;
+    delivered = 0; nextEnemy = activeLevel?.zombies?.safeStart || 620; nextPickup = 1200; nextHorde = 3600; hitStop = 0; kills = 0; dist = 0; runStarted = 0; idle = 0; crashT = 0; landingCD = 0;
     combo = 0; comboT = 0; bestCombo = 0; bonusCoins = 0; popups = []; hitFlash = 0; dustClock = 0;
     const rocket = $('rocketBtn'); if (rocket) rocket.classList.toggle('hide', !st.rocket);
     const edit = $('editBuild'); if (edit) edit.classList.toggle('hide', !activeLevel);
@@ -163,6 +163,7 @@
     car.x += dx * co - dy * si; car.y += dx * si + dy * co;
     const previousHP = car.blockHP || {};
     car.model = model;
+    car.lost = (car.lost || 0) + oldModel.blocks.length - model.blocks.length;
     car.blockHP = Object.fromEntries(model.blocks.map(b => [b.key, previousHP[b.key] == null ? b.hp : previousHP[b.key]]));
     if (!model.stats.cargo) car.cargoLost = true;
     const upg = (1 + .12 * sv.lv.engine) * (1 + .055 * sv.lv.transmission);
@@ -210,8 +211,11 @@
     popup(z.x, gy - 70, '+' + gain + (combo > 1 ? '  x' + combo : ''), '#d6ff8a', 17);
     if (window.AudioFX) AudioFX.play('splat');
     // Çizgi film efekti: zombi havaya fırlar, yıldızlar ve beyaz bulutlar çıkar.
-    debris.push({ kind: 'zombie', ztype: z.type, x: z.x, y: gy, vx: Math.max(60, car.vx * .55) + rand(-30, 60), vy: -rand(300, 440), a: 0, w: rand(5, 9) * (Math.random() < .5 ? -1 : 1), life: 1.1, phase: z.phase, dir: Math.sign(car.x - z.x) || 1, scale: spec.scale });
-    stars(z.x, gy - 30, 6 + (z.big ? 4 : 0)); puffs(z.x, gy - 14, 3, 10 + (z.big ? 4 : 0), 110);
+    debris.push({ kind: 'zombie', ztype: z.type, x: z.x, y: gy, vx: Math.max(90, car.vx * .85) / Math.sqrt(spec.mass) + rand(-30, 40), vy: -rand(260, 380) / Math.sqrt(spec.mass), a: 0, w: rand(4, 8) / Math.sqrt(spec.mass), life: 2.2, phase: z.phase, dir: Math.sign(car.x - z.x) || 1, scale: spec.scale });
+    gore(z.x, gy - 32, Math.round(8 + spec.mass * 3)); puffs(z.x, gy - 8, 2, 7 + spec.mass, 70, '#8d8574');
+  }
+  function gore(x, y, n) {
+    for (let i = 0; i < n && fx.length < FXMAX; i++) fx.push({ x, y, vx: car.vx * .35 + rand(-130, 130), vy: rand(-240, 40), l: rand(.3, .65), max: .65, c: i % 3 ? '#4b5a1e' : '#5c1f16', s: rand(2, 5), gy: 800 });
   }
   function updateEnemies(dt) {
     const rules = activeLevel?.zombies || { density: .55, types: ['walker', 'runner', 'fatty'], safeStart: 620 };
@@ -221,19 +225,30 @@
       for (let i = 0; i < Math.min(n, 6); i++) zombies.push(Zombies.create(nextEnemy + i * (35 + (i % 3) * 14), seed + i * 7.1, rules.types));
       nextEnemy += 430 + Math.abs(Math.sin(seed * 4.17)) * (850 - rules.density * 330);
     }
+    if (car.x + VW / S + 200 > nextHorde) {
+      for (let i = 0; i < 6 + (activeLevel?.world || 1) * 2; i++) zombies.push(Zombies.create(nextHorde + i * 30, nextHorde + i * 13.7, rules.types));
+      popup(car.x + 180, car.y - 110, 'SÜRÜ YAKLAŞIYOR', '#ff8a6a', 22);
+      nextHorde += 3800;
+    }
+    const xs = car.model.blocks.map(b => b.x), rear = Math.min(0, ...xs) - 20, front = Math.max(0, ...xs) + 20;
     for (const z of zombies) {
       if (!z.alive) continue;
       const spec = Zombies.update(z, dt), dx = z.x - car.x;
-      const near = Math.abs(dx) < 48 && Math.abs(car.y - (T(car.x) - 28)) < 90;
+      const near = dx > rear - 10 && dx < front + 10 && car.y + car.model.bottom > T(car.x) - 55 * spec.scale;
       const speedNow = Math.abs(car.vx);
       const impactPower = speedNow + Math.max(0, car.model.mass - 10) * 12 + (car.model.stats.crush || 0) * 90;
-      if (near && z.jump < .32 && speedNow > 105 && z.hitCD <= 0) {
-        const strength = Math.max(1, Math.floor(impactPower / Math.max(100, spec.threshold)));
-        z.hp = Math.max(0, z.hp - strength); z.hitCD = .42;
-        if (z.hp <= 0) { killZombie(z); car.vx *= z.big ? .88 : .98; continue; }
-        car.vx *= .84; damageCar(spec.damage * .7, 'impact', car.x + (dx > 0 ? 20 : -20));
-        popup(z.x, T(z.x) - 62, 'DİRENİYOR!', '#fff0b8', 13); stars(z.x, T(z.x) - 40, 2, 150);
+      const closing = car.vx * dx > 0 || Math.abs(dx) < 20, drag = spec.mass / (spec.mass + car.model.mass);
+      if (near && closing && z.jump < .32 && speedNow > 105 && z.hitCD <= 0) {
+        z.hp = Math.max(0, z.hp - Math.max(1, Math.floor(impactPower / Math.max(100, spec.threshold)))); z.hitCD = .42;
+        // Ağırlık: momentum kaybı, burun kalkması, sarsıntı ve kısa vuruş donması.
+        car.vx *= 1 - Math.min(.55, drag * (z.hp <= 0 ? .8 : 1.6));
+        car.vy -= spec.mass * 11; car.w -= spec.mass * .05 * Math.sign(car.vx);
+        cam.shake = Math.max(cam.shake, spec.mass * 1.3);
+        hitStop = Math.min(.09, spec.mass * .012); vibrate(Math.round(12 + spec.mass * 8));
+        if (z.hp <= 0) { killZombie(z); continue; }
+        damageCar(spec.damage * .7, 'impact', car.x + (dx > 0 ? 20 : -20)); gore(z.x, T(z.x) - 40, 5);
       }
+      if (near && closing) car.vx *= 1 - Math.min(.6, drag * 2.5) * dt;
       if (near) {
         if (z.bite <= 0 && z.jump < .75) {
           z.bite = z.type === 'runner' ? .72 : 1;
@@ -277,7 +292,7 @@
     if (car.cargoLost) { over(); return; }
 
     while (nextPickup < car.x + W / S + 500) { const roll = Math.random(); pickups.push({ x: nextPickup, used: false, kind: roll < .36 ? 'repair' : roll < .68 ? 'fuel' : 'nitro' }); nextPickup += rand(1250, 1800); }
-    for (const p of pickups) if (!p.used && Math.abs(p.x - car.x) < 48 && Math.abs(T(p.x) - car.y) < 82) {
+    for (const p of pickups) if (!p.used && Math.abs(p.x - car.x) < 55 && car.y + car.model.bottom > T(p.x) - 70) {
       p.used = true;
       if (window.AudioFX) AudioFX.play('pickup');
       const py = T(p.x) - 34;
@@ -293,7 +308,8 @@
     }
     for (const d of debris) {
       d.vy += (d.kind === 'zombie' ? 900 : 850) * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.a += d.w * dt; d.life -= dt;
-      if (d.kind === 'block') { const ground = T(d.x) - 4; if (d.y > ground) { d.y = ground; d.vy *= -.24; d.vx *= .72; d.w *= .7; } }
+      const ground = T(d.x) - (d.kind === 'block' ? 4 : 0);
+      if (d.y > ground) { if (d.kind === 'zombie' && d.vy > 160) puffs(d.x, ground, 2, 7, 50, '#8d8574'); d.y = ground; d.vy *= -.24; d.vx *= .72; d.w *= d.kind === 'zombie' ? .4 : .7; }
     }
     for (const f of fx) { f.vy += (f.gy || 0) * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.l -= dt; if (f.spin) f.rot += f.spin * dt; }
     debris = debris.filter(d => d.life > 0); fx = fx.filter(f => f.l > 0);
@@ -366,10 +382,10 @@
     // Tasarruf bonusu: araç maliyeti bölüm bütçesinin altında kaldıysa tasarım ödüllendirilir (kısıtlama değildir).
     const thrift = !!(campaign && succeeded && car.initialCost <= (activeLevel.budget?.coins ?? 0));
     const earned = (campaign ? (succeeded ? 100 + stars * 35 + bonusCoins : Math.floor(dist * .45) + bonusCoins) : Math.floor(dist * 1.15) + bonusCoins) + (thrift ? 40 : 0);
-    sv.coins += earned; sv.best = Math.max(sv.best, km); sv.condition = car.health; store(); mode = 'over'; paused = 0;
+    sv.coins += earned; sv.best = Math.max(sv.best, km); sv.condition = Math.max(60, car.health); store(); mode = 'over'; paused = 0;
     if (window.AudioFX) { AudioFX.play(succeeded ? 'success' : 'fail'); AudioFX.scene('menu'); }
     vibrate([60, 40, 90]);
-    const lost = (debris || []).filter(d => d.kind === 'block').length;
+    const lost = car.lost || 0;
     const tile = (k, v) => `<div class="res-tile"><small>${k}</small><b>${v}</b></div>`;
     const next = campaign ? Levels.next(activeLevel.id) : null;
     const title = succeeded ? 'Teslimat tamam!' : car.cargoLost ? 'Kargo kaybedildi' : car.health <= 0 || car.crash ? 'Araç hareketsiz' : 'Teslimat başarısız';
@@ -381,7 +397,7 @@
       ${isRecord ? '<div class="record">Yeni rekor!</div>' : ''}${thrift ? '<div class="record" style="background:linear-gradient(#a6ee5c,#4fa51c);border-color:#2f6a0b;text-shadow:0 .09em 0 #2f6a0b">Tasarruf bonusu +40 ₡</div>' : ''}
       <div class="res-grid">${tile('Mesafe', km + ' m')}${tile('Rekor', sv.best + ' m')}${tile('Ezilen zombi', kills)}${tile('En iyi kombo', 'x' + Math.max(1, bestCombo))}${tile('Kopan parça', lost)}${tile('Kazanç', '₡ ' + earned)}</div>
       <p class="bal">Bakiye <b>₡ ${sv.coins}</b></p>
-      <div class="res-actions">${mainAction}<button id="again" class="btn blue">${icon('restart')}Baştan dene</button><button id="levelResults" class="btn blue">${icon('map')}Bölümler</button><button id="home" class="btn cream">${icon('home')}Ana menü</button></div></div>`;
+      <div class="res-actions">${mainAction}${campaign ? `<button id="again" class="btn blue">${icon('restart')}Baştan dene</button>` : ''}<button id="levelResults" class="btn blue">${icon('map')}Bölümler</button><button id="home" class="btn cream">${icon('home')}Ana menü</button></div></div>`;
     show('over');
   }
   function showLevelSelect() {
@@ -798,12 +814,12 @@
     if (mode === 'run' && !paused) {
       const STEP = 1 / 60;
       accumulator = Math.min(.1, accumulator + frameDt);
-      while (mode === 'run' && !paused && accumulator >= STEP) { update(STEP); accumulator -= STEP; }
+      while (mode === 'run' && !paused && accumulator >= STEP) { if (hitStop > 0) hitStop -= STEP; else update(STEP); accumulator -= STEP; }
     } else {
       accumulator = 0;
       if (mode === 'menu') attract(frameDt);
     }
-    draw(); requestAnimationFrame(loop);
+    if (mode === 'run' || mode === 'menu' || frameNo++ % 6 === 0) draw(); requestAnimationFrame(loop);
   }
   addEventListener('resize', resize); resize();
   if (window.AudioFX) AudioFX.setEnabled(sv.cfg.sound !== false);

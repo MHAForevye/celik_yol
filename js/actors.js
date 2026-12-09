@@ -5,29 +5,26 @@
 
   // ---------- Zombiler ----------
   const ZS = {
-    walker:      { skin: ['#b4e864', '#6fae33'], shirt: ['#58b0ff', '#2a6fc9'], pants: '#7a5230', shoe: '#3a2616' },
-    runner:      { skin: ['#c2f06a', '#78b83a'], shirt: ['#ff8a45', '#d44a14'], pants: '#2f3a8f', shoe: '#f4f4f0' },
-    jumper:      { skin: ['#a8f088', '#5fb74a'], shirt: ['#b46cff', '#6d2fbf'], pants: '#3d2a6a', shoe: '#ffd23a' },
-    fatty:       { skin: ['#a8dc62', '#639a30'], shirt: ['#ffdc4a', '#cf9a12'], pants: '#4a5a8a', shoe: '#2a1d14' },
-    gravedigger: { skin: ['#94c874', '#4f8240'], shirt: ['#9a6a38', '#5e3a18'], pants: '#4a3a2a', shoe: '#201710' },
+    walker:      { skin: ['#9ca384', '#596046'], shirt: ['#52636d', '#2b363d'], pants: '#3d352c', shoe: '#1d1915' },
+    runner:      { skin: ['#a8a58a', '#656048'], shirt: ['#7d4535', '#43211a'], pants: '#282d36', shoe: '#8b877c' },
+    jumper:      { skin: ['#8f9f8a', '#4e5d4d'], shirt: ['#494252', '#26212d'], pants: '#2c2933', shoe: '#1b1b1b' },
+    fatty:       { skin: ['#99996f', '#59593a'], shirt: ['#7c6d46', '#473c22'], pants: '#343b46', shoe: '#1f1711' },
+    gravedigger: { skin: ['#7f8c76', '#414c3c'], shirt: ['#51402f', '#2a2017'], pants: '#2e2821', shoe: '#14100c' },
   };
   function limb(c, pts, w, col, ink) {
     c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
     c.lineCap = 'round'; c.lineJoin = 'round';
     c.strokeStyle = ink; c.lineWidth = w + 2.6; c.stroke(); c.strokeStyle = col; c.lineWidth = w; c.stroke();
   }
-  function eye(c, x, y, r, look, dead, lid, skin) {
-    c.beginPath(); c.ellipse(x, y, r, r * 1.1, 0, 0, TAU); fillc(c, '#ffffff'); strk(c, INK.zomb, 1.1);
-    if (dead) { c.strokeStyle = '#27440f'; c.lineWidth = 1.3; c.beginPath(); c.moveTo(x - r * .55, y - r * .55); c.lineTo(x + r * .55, y + r * .55); c.moveTo(x + r * .55, y - r * .55); c.lineTo(x - r * .55, y + r * .55); c.stroke(); return; }
-    circ(c, x + look * r * .34, y + r * .12, r * .5); fillc(c, '#1b1d10');
-    circ(c, x + look * r * .34 - r * .16, y - r * .12, r * .16); fillc(c, '#ffffff');
-    if (lid) { c.save(); c.beginPath(); c.ellipse(x, y, r - .1, r * 1.1 - .1, 0, 0, TAU); c.clip(); c.fillStyle = skin; c.fillRect(x - r, y - r * 1.2, r * 2, r * 1.2 + 0.1); c.restore(); c.beginPath(); c.moveTo(x - r, y - .2); c.lineTo(x + r, y - .2); strk(c, INK.zomb, 1.1); }
+  function eye(c, x, y, r, look, dead) {
+    c.beginPath(); c.ellipse(x, y, r * .95, r * .75, 0, 0, TAU); fillc(c, '#17130d');
+    if (!dead) { circ(c, x + look * r * .25, y, r * .27); fillc(c, '#e8962c'); }
   }
   function mouth(c, x, y, w, open, dead, ink) {
     if (open || dead) {
       c.beginPath(); c.ellipse(x + w / 2, y + 1.2, w * .52, dead ? 3.4 : 2.4 + open * 3.2, 0, 0, TAU); fillc(c, '#3b120e'); strk(c, ink, 1.1);
-      c.fillStyle = '#fff'; c.fillRect(x + w * .14, y - 1.8, 2.1, 2.2); c.fillRect(x + w * .55, y - 1.8, 2.1, 2.2);
-      c.beginPath(); c.ellipse(x + w * .5, y + 3, w * .22, 1.3, 0, 0, TAU); fillc(c, '#ff7a8a');
+      c.fillStyle = '#c4b78c'; c.fillRect(x + w * .14, y - 1.8, 2.1, 2.2); c.fillRect(x + w * .55, y - 1.8, 2.1, 2.2);
+      
     } else {
       c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + w / 2, y + 3, x + w, y - .6); strk(c, ink, 1.4);
       c.strokeStyle = ink; c.lineWidth = .9; c.beginPath(); for (const k of [.22, .5, .78]) { const px = x + w * k; c.moveTo(px, y - 1.2 + k); c.lineTo(px, y + 2.4 + k); } c.stroke();
@@ -59,15 +56,7 @@
     limb(c, [[-4, shY + 1], [dead ? -10 : 8, dead ? -45 : shY + 1], [dead ? -12 : 21, handY + 1]], 4.4, skin[1], ink);
 
     // bacaklar
-    if (jmp) {
-      const stretch = 1;
-      for (const [sx, col] of [[-3.6, skin[1]], [3.6, skin[0]]]) {
-        c.beginPath(); const top = hipY, bot = -2 + jumpP * 7, n = 5;
-        for (let i = 0; i <= n; i++) { const y = top + (bot - top) * i / n * stretch * .98, x = sx + (i % 2 ? 3.4 : -3.4) * (i === 0 || i === n ? 0 : 1); i ? c.lineTo(x, y) : c.moveTo(x, y); }
-        strk(c, ink, 5); c.beginPath(); for (let i = 0; i <= n; i++) { const y = top + (bot - top) * i / n * stretch * .98, x = sx + (i % 2 ? 3.4 : -3.4) * (i === 0 || i === n ? 0 : 1); i ? c.lineTo(x, y) : c.moveTo(x, y); } strk(c, '#d8dde2', 2.6);
-        c.beginPath(); c.ellipse(sx, bot + 1.6, 5.6, 2.8, 0, 0, TAU); fillc(c, S.shoe); strk(c, ink, 1.2);
-      }
-    } else {
+    {
       const amp = run ? 9 : 6;
       for (const [hx, f, col] of [[-3.4, -1, S.pants], [3.4, 1, S.pants]]) {
         const fx = hx + sw * amp * f * (dead ? 0 : 1) + (dead ? hx * 2.6 : 0), fy = dead ? -4 : -2 - Math.max(0, sw * f) * 3.6;
@@ -106,7 +95,6 @@
     mouth(c, -2.4, headR * .38, headR * .92, dead ? 1 : biting ? 1 : 0, dead, ink);
     if (z.hp < (spec.hp || 1) && !dead) { c.fillStyle = '#fff'; c.beginPath(); rr(c, 3.4, -headR - 1.4, 8, 4.2, 1.2); c.fill(); strk(c, ink, 1); c.strokeStyle = '#e5322d'; c.lineWidth = 1; c.beginPath(); c.moveTo(7.4, -headR - .8); c.lineTo(7.4, -headR + 2); c.moveTo(5.6, -headR + .6); c.lineTo(9.2, -headR + .6); c.stroke(); }
     // aksesuar (ön katman)
-    if (type === 'walker' && variant === 1) { c.beginPath(); c.moveTo(-6.6, -headR + 2.4); c.lineTo(-1, -headR - 13); c.lineTo(5, -headR - 13); c.lineTo(10.4, -headR + 2.2); c.closePath(); fillc(c, '#ff8a2a'); strk(c, '#7a3a08', 1.3); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(-4.4, -headR - 3.4); c.lineTo(8.4, -headR - 3.4); c.lineTo(9.4, -headR - .2); c.lineTo(-5.4, -headR - .2); c.closePath(); c.fill(); c.beginPath(); rr(c, -9, -headR + .8, 22, 3.4, 1.6); fillc(c, '#ff8a2a'); strk(c, '#7a3a08', 1.1); }
     if (type === 'walker' && variant === 2) { c.beginPath(); rr(c, -7, -headR - 1.2, 17, 4.6, 2); fillc(c, '#e8e1c8'); strk(c, ink, 1); c.strokeStyle = '#c9bf9a'; c.lineWidth = .9; c.beginPath(); c.moveTo(-3, -headR - 1); c.lineTo(-3, -headR + 3.2); c.moveTo(3, -headR - 1); c.lineTo(3, -headR + 3.2); c.stroke(); }
     if (run) { c.beginPath(); c.moveTo(-headR - 1, -headR * .52); c.lineTo(headR + 1, -headR * .5); strk(c, '#7a1410', 5.2); c.beginPath(); c.moveTo(-headR - 1, -headR * .52); c.lineTo(headR + 1, -headR * .5); strk(c, '#ee3b33', 3.4); c.beginPath(); c.moveTo(-headR - 1, -headR * .5); c.lineTo(-headR - 7, -headR * .1 + Math.sin(ph * 2) * 2); c.lineTo(-headR - 5, -headR * .9); strk(c, '#ee3b33', 2); }
     if (fat) { c.beginPath(); c.moveTo(-headR - .4, -headR * .38); c.quadraticCurveTo(0, -headR * 1.95, headR + .4, -headR * .38); c.lineTo(headR + 2, -headR * .22); c.lineTo(-headR - 2, -headR * .22); c.closePath(); fillc(c, lg(c, -headR, -headR * 1.6, headR, -headR * .2, '#f4f6f6', '#8a929a')); strk(c, INK.steel, 1.5); c.beginPath(); rr(c, -2.4, -headR * 1.9, 5.2, 3, 1.2); fillc(c, '#6b727a'); strk(c, INK.steel, 1); }

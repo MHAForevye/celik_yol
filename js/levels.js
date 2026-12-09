@@ -30,6 +30,13 @@
     { id:'3-4', world:3, name:'Kapanan Yol', area:'Çökmüş otoyol', grid:[12,8], budget:{coins:1660}, allowed:all, goal:675, goalX:27000, fuel:55, seed:1414, terrain:{hills:1.42,gaps:[]}, zombies:{density:.71,types:['runner','jumper','fatty','gravedigger'],safeStart:1200}, stars:{zombiesCrushed:17}, hint:'Kopma zincirini azaltmak için kargo ve motoru aynı sağlam gövdeye bağla.' },
     { id:'3-5', world:3, name:'Son Teslimat', area:'Kurtuluş yolu', grid:[12,8], budget:{coins:1850}, allowed:all, goal:725, goalX:29000, fuel:58, seed:1515, terrain:{hills:1.46,gaps:[]}, zombies:{density:.74,types:['runner','jumper','fatty','gravedigger'],safeStart:1250}, stars:{zombiesCrushed:18}, hint:'Son etaptasın. Dengeli araç, sağlam kargo ve doğru roket zamanı zaferi getirir.' },
   ];
+  // v9: etaplar iki kat uzun, sürüler yoğun, arazi daha sert.
+  WORLD.forEach(l => {
+    l.goal *= 2; l.goalX *= 2; l.fuel = Math.round(l.fuel * 2.4);
+    l.terrain.hills *= 1.1;
+    l.zombies.density = Math.min(.95, l.zombies.density + .14);
+    l.stars.zombiesCrushed = Math.round(l.stars.zombiesCrushed * 2.2);
+  });
   const byId = Object.fromEntries(WORLD.map(level => [level.id, level]));
   g.Levels = {
     WORLD, WORLD_NAMES, byId, first: WORLD[0].id,

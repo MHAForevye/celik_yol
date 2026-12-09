@@ -8,6 +8,7 @@
     fatty:       { name: 'Şişman',  speed: [18, 30], threshold: 255, damage: 8, scale: 1.42, color: '#8ccb4d', hp: 2 },
     gravedigger: { name: 'Mezar bekçisi', speed: [28, 42], threshold: 310, damage: 11, scale: 1.72, color: '#7db760', hp: 3, boss: 1 },
   };
+  Object.entries({ walker: 1.2, runner: .9, jumper: 1, fatty: 4.2, gravedigger: 7.5 }).forEach(([k, m]) => { TYPES[k].mass = m; });
   const fract = n => n - Math.floor(n);
   const hash = n => fract(Math.sin(n * 127.1 + 311.7) * 43758.5453123);
   function create(x, seed, allowed = ['walker']) {

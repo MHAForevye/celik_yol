@@ -1,4 +1,4 @@
-const CACHE = 'celik-yol-v8-0';
+const CACHE = 'celik-yol-v9-0';
 const CORE = ['./','./index.html','./style.css','./js/audio.js','./js/physics.js','./js/builder.js','./js/levels.js','./js/zombies.js','./js/art.js','./js/actors.js','./js/scenery.js','./js/game.js','./manifest.webmanifest','./icon.svg','./privacy.html','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/icon-180.png'];
 self.addEventListener('install', event => { event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', event => { event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim())); });

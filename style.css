@@ -285,3 +285,14 @@ a{color:inherit}
 
 /* Kısa yatay ekranlar (küçük telefonlar): atölye sıkılaşır */
 @media (max-height:360px) and (orientation:landscape){.b-main{grid-template-columns:auto minmax(0,1fr) 13.2rem;gap:.5rem}.b-foot{padding-top:1.05rem;gap:.5rem}.pt{width:3.7rem;height:3.7rem}.b-foot .btn{min-height:3.6rem;padding:.1rem 1.2rem;font-size:1.25rem}.b-top .sign{min-height:2.4rem}.b-side{gap:.3rem}.part-card{padding:.35rem .45rem;grid-template-columns:2.8rem 1fr}.part-card img{width:2.8rem;height:2.8rem}.b-status{padding:.3rem .45rem}.b-stats span{padding:.12rem}.rbtn.sm{width:2.5rem;height:2.5rem}.b-tools{gap:.4rem}}
+
+/* v9 — sade endüstriyel görünüm */
+.btn,.btn.blue,.btn.cream,.rbtn,.rbtn.blue,.rbtn.orange{background:linear-gradient(#444e57,#272e34);border:2px solid #101316;border-radius:7px;box-shadow:inset 0 1px 0 #ffffff24,0 3px 0 #101316;color:#eee9dc;text-shadow:none}
+.btn.lg,.btn.xl{background:linear-gradient(#e5a92a,#b3780c);color:#191309}
+.btn.red{background:linear-gradient(#b4452f,#7d2616);border-radius:7px}
+.btn::before,.btn::after,.rbtn::after,.sign::before,.sign::after{display:none}
+.btn .ic,.rbtn .ic{filter:none}
+.sign{background:#1b2024;border:0;border-bottom:3px solid #e0a11b;border-radius:4px;box-shadow:0 4px 12px #0006}
+.sign b,.sign small{color:#f1ead8;text-shadow:none}
+.panel{background:#ddd7c8;border:2px solid #343c43;border-radius:8px}
+.pill{border-radius:5px}
