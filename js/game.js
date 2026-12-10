@@ -38,6 +38,7 @@
   let mode = 'menu', paused = 0, inp = {}, mapReturn = 'menu';
   let activeLevel = null, buildLevel = null, buildReturn = 'levels', editGrid = null, selectedBlock = 'wood', buildUndo = [], buildRedo = [], buildPointerDown = false, lastPaintCell = '', lastCheck = null, hoverCell = null;
   let car, zombies, debris, fx, pickups, delivered;
+  let chunks = [], barrels = [], nests = [], bullets = [], nextBarrel = 0, nextNest = 0, sndClock = 0;
   let cam, nextHorde, nextEnemy, nextPickup, kills, dist, fuelMax, boostMax, runStarted, idle, crashT, landingCD = 0;
   let last = 0, accumulator = 0, smokeClock = 0, hitStop = 0, frameNo = 0;
   let combo = 0, comboT = 0, bestCombo = 0, bonusCoins = 0, popups = [], hitFlash = 0, dustClock = 0, attractX = 140, perfAvg = 16.7, slowFrames = 0, clockT = 0;
@@ -109,7 +110,8 @@
       boostPower: 600, boosting: false, rocketReady: st.rocket > 0, rocketBurn: 0, ground: true,
       crash: cond <= 0 || !Builder.canMove(st),
     };
-    zombies = []; debris = []; fx = []; pickups = [];
+    zombies = []; debris = []; fx = []; pickups = []; chunks = []; barrels = []; nests = []; bullets = []; sndClock = 0;
+    nextBarrel = (activeLevel?.zombies?.safeStart || 620) + 420; nextNest = (activeLevel?.zombies?.safeStart || 620) + 1500;
     cam = { x: car.x - 150, y: car.y - 250, shake: 0 };
     delivered = 0; nextEnemy = activeLevel?.zombies?.safeStart || 620; nextPickup = 1200; nextHorde = 3600; hitStop = 0; kills = 0; dist = 0; runStarted = 0; idle = 0; crashT = 0; landingCD = 0;
     combo = 0; comboT = 0; bestCombo = 0; bonusCoins = 0; popups = []; hitFlash = 0; dustClock = 0;
@@ -137,6 +139,187 @@
   }
   function popup(x, y, text, color = '#ffe9a8', size = 17) {
     if (popups.length < 14) popups.push({ x, y, text, color, size, l: 1.1, max: 1.1 });
+  }
+
+  // ---- v10: fiziksel kıymıklar, patlayıcı variller, makineli tüfek yuvaları ----
+  const CHUNKMAX = 110;
+  const blockWorld = b => { const co = Math.cos(car.a), si = Math.sin(car.a); return { x: car.x + b.x * co - b.y * si, y: car.y + b.x * si + b.y * co }; };
+  const dmgMul = () => {
+    const protection = 1 - Math.min(.35, (car.model?.stats.shield || 0) * .09);
+    return (1 - .055 * sv.lv.armor) / Math.max(.55, car.model?.stats?.armorMul || 1) * protection;
+  };
+  const CHUNK_STYLE = {
+    wood:  { mat: 'wood', kinds: ['plank', 'plank', 'splint', 'splint'], cols: [['#e0a35a', '#8a5522'], ['#b87a33', '#6a3f16'], ['#cf9548', '#7a4a1c']] },
+    cargo: { mat: 'wood', kinds: ['plank', 'plank', 'splint'], cols: [['#e3b26a', '#8d5d26'], ['#c98f45', '#6a4318']] },
+    iron:  { mat: 'iron', kinds: ['plate', 'plate', 'bolt', 'plate'], cols: [['#b9c3c9', '#5b666d'], ['#8d979d', '#3e474d'], ['#d3dadd', '#6b757b']] },
+    engine:{ mat: 'iron', kinds: ['plate', 'gear', 'bolt', 'plate'], cols: [['#8794a0', '#2f383e'], ['#aeb7bd', '#4a555c'], ['#6e7a84', '#252c31']] },
+    rocket:{ mat: 'iron', kinds: ['cone', 'fin', 'tube', 'fin', 'plate'], cols: [['#e0402d', '#4a0f0a'], ['#f2efe6', '#a82418']], noHalf: 1 },
+    wheel: { mat: 'iron', kinds: ['rubber', 'bolt', 'rubber'], cols: [['#1d2024', '#050607'], ['#aab4ba', '#4a555c']] },
+  };
+  const chunkStyle = id => id === 'wood' ? CHUNK_STYLE.wood : id === 'cargo' ? CHUNK_STYLE.cargo : id === 'rocket' ? CHUNK_STYLE.rocket
+    : (id === 'engine' || id === 'plane' || id === 'jet' || id === 'fan') ? CHUNK_STYLE.engine : (id === 'wheel' || id === 'bigwheel') ? CHUNK_STYLE.wheel : CHUNK_STYLE.iron;
+  // Bloktan gerçek kıymık/parça koparır: yerçekimi, zıplama ve yerde kalma ile fizik oynar.
+  function shed(block, n, big = 0, strength = 1, pos) {
+    if (!car?.model) return;
+    const st = chunkStyle(block.id), p = pos || blockWorld(block), side = car.hitSide || -1;
+    for (let i = 0; i < n; i++) {
+      const half = big > i && !st.noHalf, kind = half ? 'half' : st.kinds[i % st.kinds.length], col = st.cols[i % st.cols.length];
+      chunks.push({ x: p.x + rand(-9, 9), y: p.y + rand(-9, 9), vx: car.vx * rand(.35, .7) + side * rand(20, 150) * strength + rand(-60, 60), vy: -rand(70, 260) * strength,
+        a: rand(0, 6.28), w: rand(-10, 10), s: half ? rand(7, 10) : rand(3.4, 6.4), kind, c1: col[0], c2: col[1], mat: st.mat, life: rand(6, 9), max: 9 });
+    }
+    while (chunks.length > CHUNKMAX) chunks.shift();
+  }
+  function updateChunks(dt) {
+    const fr = Math.pow(.86, dt * 60);
+    for (const k of chunks) {
+      k.vy += 900 * dt; k.x += k.vx * dt; k.y += k.vy * dt; k.a += k.w * dt; k.life -= dt;
+      const gy = T(k.x) - k.s * .45;
+      if (k.y > gy) {
+        k.y = gy;
+        if (k.vy > 120) { k.vy *= -.34; k.vx *= .78; k.w *= .6; } else { k.vy = 0; k.vx *= fr; k.w *= .8; }
+      }
+    }
+    chunks = chunks.filter(k => k.life > 0 && k.x > car.x - 1100);
+  }
+  const blast = (x, y, R, life = .5) => { if (fx.length < FXMAX) fx.push({ kind: 'ring', x, y, s: R, l: life, max: life, vx: 0, vy: 0, gy: 0 }); };
+  function placeBarrels(x, n) {
+    for (let i = 0; i < n; i++) {
+      let bx = x + i * 27 + rand(-5, 5);
+      for (let t = 0; t < 4 && Physics.rampOffset(bx, activeLevel) > 0; t++) bx += 330;
+      barrels.push({ x: bx, alive: 1, fuse: 0, lean: rand(-.05, .05) });
+    }
+  }
+  function spawnNest(x) {
+    const world = activeLevel?.world || ({ jungle: 1, city: 2, grave: 3 }[zoneAt(x).theme] || 1);
+    for (let i = 0; i < 6 && [x - 90, x, x + 90].some(q => Physics.rampOffset(q, activeLevel) > 0); i++) x += 260;
+    nests.push({ x, gy: T(x), kind: Hazards.kindOf(world), world, zt: ['runner', 'jumper', 'walker'][world - 1] || 'runner', alive: 1, dir: -1, ang: Math.PI, cd: 1, burst: 0, burstMax: 4 + world, shot: 0, windup: 0, flash: 0, warned: 0, smoke: 0, smokeClock: 0 });
+    if (Math.random() < .65) placeBarrels(x - rand(85, 175), Math.random() < .4 ? 2 : 1);
+    if (Math.random() < .35) placeBarrels(x + rand(60, 110), 1);
+  }
+  function destroyNest(n) {
+    if (!n.alive) return;
+    n.alive = 0; n.burst = 0; n.windup = 0; n.smoke = 6; kills += 2; bonusCoins += 25;
+    popup(n.x, n.gy - 140, 'NİŞANCI ETKİSİZ! +25 FN', '#ffd9a0', 18);
+    const p = Hazards.nestPivot(n), K = Hazards.KIND[n.kind] || Hazards.KIND.hut;
+    debris.push({ kind: 'zombie', ztype: n.zt, x: n.x + p.x, y: n.gy + p.y + 20, vx: rand(-130, 130), vy: -rand(300, 430), a: 0, w: rand(-8, 8), life: 2.4, phase: 0, dir: n.dir || 1, scale: .8 });
+    for (let i = 0; i < 18; i++) {
+      const brick = n.kind !== 'hut' && i % 3;
+      chunks.push({ x: n.x + rand(-55, 55), y: n.gy - rand(20, 110), vx: rand(-170, 170), vy: -rand(80, 330), a: rand(0, 6), w: rand(-9, 9), s: rand(4.5, 8.5), kind: brick ? 'brick' : i % 2 ? 'plank' : 'half',
+        c1: brick ? K.wall[1] : '#c98f45', c2: K.trim, mat: brick ? 'iron' : 'wood', life: rand(7, 10), max: 10 });
+    }
+    while (chunks.length > CHUNKMAX + 20) chunks.shift();
+    puffs(n.x, n.gy - 60, 6, 24, 120, '#6a625a'); puffs(n.x, n.gy - 36, 4, 18, 100, '#ffb347'); spark(n.x, n.gy - 70, 16, '#ffd27a', 300); blast(n.x, n.gy - 60, 110, .45);
+    cam.shake = Math.max(cam.shake, 9); vibrate(50);
+    if (window.AudioFX) AudioFX.play('woodbreak');
+  }
+  function explode(b) {
+    if (!b.alive) return; b.alive = 0;
+    const bx = b.x, by = T(bx) - 17, R = 175;
+    blast(bx, by, R); puffs(bx, by, 3, 16, 150, '#ffb347'); puffs(bx, by - 10, 3, 14, 120, '#ff8a2e'); puffs(bx, by - 20, 3, 20, 80, '#5a5048');
+    spark(bx, by, 22, '#ffd27a', 380);
+    for (let i = 0; i < 7; i++) chunks.push({ x: bx + rand(-8, 8), y: by + rand(-14, 6), vx: rand(-240, 240), vy: -rand(150, 420), a: rand(0, 6), w: rand(-14, 14), s: rand(4, 7), kind: i % 3 ? 'plate' : 'half', c1: i % 2 ? '#c4301f' : '#8a1f14', c2: '#3a0a06', mat: 'iron', life: rand(6, 9), max: 9 });
+    while (chunks.length > CHUNKMAX + 20) chunks.shift();
+    cam.shake = Math.max(cam.shake || 0, 11); hitStop = Math.max(hitStop, .05); vibrate(70);
+    if (window.AudioFX) AudioFX.play('boom');
+    if (mode === 'run' && car?.model) {
+      const dx = car.x - bx, dy = car.y - by, d = Math.hypot(dx, dy), reach = R + 40;
+      if (d < reach) {
+        const f = clamp(1 - Math.max(0, d - 20) / reach, .12, 1), m = dmgMul() * (car.blastT > 0 ? .35 : 1), mw = 1 / Math.sqrt(Math.max(.8, car.model.mass / 10));
+        car.blastT = .8;
+        const list = car.model.blocks.map(blk => ({ key: blk.key, ...blockWorld(blk) }));
+        for (const it of list) {
+          const bd = Math.hypot(it.x - bx, it.y - by);
+          if (bd < R) { car.hitSide = Math.sign(it.x - bx) || 1; damageBlock(it.key, (11 * (1 - bd / R) + 1) * m); }
+        }
+        car.health = Math.max(0, car.health - 11 * f * m); hitFlash = 1;
+        // Bu fizikte yerçekimi kütleye bölündüğü için (etkin ≈ 80 px/s²) itiş küçük tutulur: en fazla ~60-80 px yükselir.
+        car.vy -= 100 * f * mw; car.vx += (dx >= 0 ? 1 : -1) * 40 * f * mw; car.w += (dx >= 0 ? -1 : 1) * .9 * f * mw;
+        if (car.health <= 0) car.crash = true;
+      }
+    }
+    let boom = 0;
+    for (const z of zombies) {
+      if (!z.alive) continue;
+      const dd = Math.abs(z.x - bx); if (dd >= R) continue;
+      z.hp -= dd < R * .55 ? 9 : 2;
+      if (z.hp <= 0) { killZombie(z, bx); boom++; } else { z.x += Math.sign(z.x - bx || 1) * 40; z.hitCD = .5; gore(z.x, T(z.x) - 30, 5); }
+    }
+    if (boom >= 3) popup(bx, by - 70, 'PATLAMA x' + boom + '!', '#ffb27a', 22);
+    for (const n of nests) if (n.alive && Math.abs(n.x - bx) < R * 1.35) destroyNest(n);
+    for (const o of barrels) if (o.alive && !o.fuse && o !== b) { const dd = Math.abs(o.x - bx); if (dd < R * .9) o.fuse = .1 + dd * .0009; }
+  }
+  function bulletHit(blk, bl) {
+    const m = dmgMul(), sh = blk.spec.shield ? .55 : 1;
+    car.hitSide = Math.sign(bl.vx) || 1;
+    spark(bl.x, bl.y, 4, '#ffd27a', 150);
+    damageBlock(blk.key, 3.2 * m * sh);
+    if (!car || !car.model) return;
+    car.health = Math.max(0, car.health - .6 * m * sh); hitFlash = Math.min(1, hitFlash + .1);
+    cam.shake = Math.max(cam.shake || 0, 1.4);
+    if (sndClock <= 0) { if (window.AudioFX) AudioFX.play('impact'); sndClock = .12; vibrate(14); }
+    if (car.health <= 0) car.crash = true;
+  }
+  function fireNest(n, mx, my) {
+    const a = n.ang + rand(-1, 1) * .04, ca = Math.cos(n.ang), sa = Math.sin(n.ang);
+    bullets.push({ x: mx + ca * 42, y: my + sa * 42, vx: Math.cos(a) * 780, vy: Math.sin(a) * 780, l: 1.5 });
+    n.flash = .05; spark(mx + ca * 44, my + sa * 44, 2, '#ffd27a', 120);
+    chunks.push({ kind: 'shell', x: mx, y: my, vx: -(n.dir || 1) * rand(30, 80), vy: -rand(80, 160), a: rand(0, 6), w: rand(-12, 12), s: 3, c1: '#e8b84a', c2: '#a07a22', mat: 'iron', life: 3, max: 3 });
+    if (window.AudioFX) AudioFX.play('gun');
+  }
+  function updateHazards(dt) {
+    sndClock = Math.max(0, sndClock - dt); car.blastT = Math.max(0, (car.blastT || 0) - dt);
+    const hz = activeLevel?.hazards || { barrels: .9, nests: .5 + clamp(dist / 1500, 0, 1) * .9 };
+    while (nextBarrel < car.x + VW / S + 700) { placeBarrels(nextBarrel, 1 + (Math.random() < .25 ? 1 : 0) + (Math.random() < .06 ? 1 : 0)); nextBarrel += rand(1100, 2200) / Math.max(.3, hz.barrels); }
+    while (hz.nests > 0 && nextNest < car.x + VW / S + 900) { spawnNest(nextNest); nextNest += rand(2700, 4300) / hz.nests; }
+    // varillere temas: patlar
+    for (const b of barrels) {
+      if (!b.alive) continue;
+      if (b.fuse > 0) { b.fuse -= dt; if (b.fuse <= 0) explode(b); continue; }
+      if (Math.abs(b.x - car.x) > 130) continue;
+      const by = T(b.x) - 17;
+      for (const blk of car.model.blocks) {
+        const w = blockWorld(blk), r = blk.spec.wheel ? blk.spec.radius : 13;
+        if (Math.hypot(w.x - b.x, w.y - by) < r + 15) { b.fuse = .001; break; }
+      }
+    }
+    // makineli tüfek yuvaları
+    for (const n of nests) {
+      if (!n.alive) { if (n.smoke > 0) { n.smoke -= dt; n.smokeClock -= dt; if (n.smokeClock <= 0 && fx.length < FXMAX - 30) { n.smokeClock = .22; puffs(n.x + rand(-30, 30), n.gy - 22, 1, 12, 30, '#6a625a'); } } continue; }
+      n.flash = Math.max(0, n.flash - dt);
+      const dx = car.x - n.x;
+      if (Math.abs(dx) > 36) n.dir = dx > 0 ? 1 : -1;
+      const p = Hazards.nestPivot(n), mx = n.x + p.x, my = n.gy + p.y, dist2 = Math.hypot(car.x - mx, car.y - my), t = dist2 / 780;
+      const want = Math.atan2(car.y + car.vy * t * .7 - my, car.x + car.vx * t * .85 - mx);
+      n.ang += Math.atan2(Math.sin(want - n.ang), Math.cos(want - n.ang)) * Math.min(1, dt * 9);
+      const active = dx > -300 && dx < 820 && !car.crash;
+      if (active) {
+        if (!n.warned) { n.warned = 1; popup(n.x, n.gy - 150, 'MAKİNELİ TÜFEK!', '#ff9a6a', 18); if (window.AudioFX) AudioFX.play('warning'); }
+        if (n.windup > 0) { n.windup -= dt; if (n.windup <= 0) { n.burst = n.burstMax; n.shot = 0; } }
+        else if (n.burst > 0) { n.shot -= dt; if (n.shot <= 0) { fireNest(n, mx, my); n.burst--; n.shot = .09; if (n.burst <= 0) n.cd = rand(1.3, 2.3); } }
+        else { n.cd -= dt; if (n.cd <= 0) n.windup = .42; }
+      } else { n.windup = 0; n.burst = 0; }
+    }
+    // mermiler (iki alt adım: hızlı araç mermiyi tünelleyemesin)
+    for (const bl of bullets) {
+      for (let s2 = 0; s2 < 2 && bl.l > 0; s2++) {
+        bl.x += bl.vx * dt / 2; bl.y += bl.vy * dt / 2;
+        if (bl.y > T(bl.x) - 1) { puffs(bl.x, T(bl.x), 1, 4, 30, '#cbb98a'); bl.l = 0; break; }
+        for (const b of barrels) if (b.alive && !b.fuse && Math.abs(bl.x - b.x) < 14 && bl.y > T(b.x) - 36) { b.fuse = .05; bl.l = 0; }
+        if (bl.l <= 0) break;
+        if (Math.abs(bl.x - car.x) < 170) {
+          for (const blk of car.model.blocks) {
+            const w = blockWorld(blk), r = blk.spec.wheel ? blk.spec.radius : 14;
+            if (Math.hypot(w.x - bl.x, w.y - bl.y) < r + 2) { bulletHit(blk, bl); bl.l = 0; break; }
+          }
+        }
+        if (!car.model) break;
+      }
+      bl.l -= dt;
+    }
+    bullets = bullets.filter(b => b.l > 0);
+    barrels = barrels.filter(b => (b.alive || b.fuse > 0) && b.x > car.x - 700);
+    nests = nests.filter(n => n.x > car.x - 900);
+    updateChunks(dt);
   }
   const blockPower = id => { const b = Builder.BLOCKS[id]; return b ? b.material : 'wood'; };
   function breakBlock(key) {
@@ -169,12 +352,17 @@
     const upg = (1 + .12 * sv.lv.engine) * (1 + .055 * sv.lv.transmission);
     car.power = model.stats.power * upg; car.air = model.stats.air * upg;
     if (!Builder.canMove(model.stats)) car.crash = true;
-    const bx = car.x + broken.x * co - broken.y * si, by = car.y + broken.x * si + broken.y * co, mat = blockPower(broken.id);
+    const rx = broken.x - dx, ry = broken.y - dy, bx = car.x + rx * co - ry * si, by = car.y + rx * si + ry * co, mat = blockPower(broken.id);
     if (mat === 'cloth') { for (let i = 0; i < 9; i++) fx.push({ kind: 'plank', x: bx, y: by - 14, vx: rand(-140, 140), vy: rand(-200, 20), l: rand(.6, 1), max: 1, s: rand(2.5, 4), gy: 260, rot: rand(0, 6), spin: rand(-10, 10), c: ['#ff6b5e', '#ffd23a', '#4db8ff', '#7fe05a'][i % 4] }); puffs(bx, by - 14, 2, 8, 70); }
-    else if (mat === 'wood' || mat === 'cargo') { splinters(bx, by, 9); puffs(bx, by, 2, 9, 80); }
-    else { spark(bx, by, 10, '#dfe6ea', 220); puffs(bx, by, 2, 9, 80, '#cfd6da'); }
+    else if (mat === 'wood' || mat === 'cargo') { shed(broken, 9, 3, 1.25, { x: bx, y: by }); splinters(bx, by, 4); puffs(bx, by, 2, 9, 80); }
+    else { shed(broken, 8, 3, 1.25, { x: bx, y: by }); spark(bx, by, 12, '#dfe6ea', 240); puffs(bx, by, 2, 9, 80, '#cfd6da'); }
     if (window.AudioFX) AudioFX.play(mat === 'wood' || mat === 'cargo' ? 'woodbreak' : 'metalbreak');
     popup(bx, by - 22, broken.id === 'cargo' ? 'KARGO DÜŞTÜ!' : mat === 'cloth' ? 'PAT!' : 'PARÇA KOPTU', broken.id === 'cargo' ? '#ffb77b' : '#ffffff', 15);
+    // Kullanılmamış roket parçalanınca patlar ve komşu bloklara zarar verir.
+    if (broken.id === 'rocket' && car.rocketReady && car.model.stats.rocket === 0) {
+      car.rocketReady = false; blast(bx, by, 70, .4); spark(bx, by, 16, '#ffb347', 300); puffs(bx, by, 3, 12, 110, '#ff8a2e'); popup(bx, by - 40, 'ROKET PATLADI!', '#ffb27a', 17);
+      for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (car?.model) damageBlock((broken.r + dr) * oldModel.cols + broken.c + dc, 9 * dmgMul());
+    }
   }
   function damageBlock(key, amount) {
     if (!sv.cfg.partDamage || !car?.model || !Number.isFinite(amount) || amount <= 0) return;
@@ -182,8 +370,17 @@
     const hp = car.blockHP[key] == null ? block.hp : car.blockHP[key];
     if (hp <= 0) return;
     if (block.id === 'cargo' && amount > 0) car.cargoOk = false;
-    car.blockHP[key] = Math.max(0, hp - amount);
-    if (car.blockHP[key] <= 0) breakBlock(key);
+    const after = Math.max(0, hp - amount);
+    car.blockHP[key] = after;
+    if (after > 0) {
+      // Her darbe kıymık koparır; yapısal eşiklerde (%66, %33) iri parçalar düşer.
+      if (amount >= 1.2 || Math.random() < .5) shed(block, clamp(Math.round(amount / 3.2), 1, 3), 0, clamp(amount / 8, .5, 1.5));
+      for (const th of [.66, .33]) if (hp / block.hp > th && after / block.hp <= th) {
+        shed(block, 3, 2, 1.1); const q = blockWorld(block); spark(q.x, q.y, 6, '#ffe6a8', 150);
+        if (window.AudioFX) AudioFX.play('crack');
+      }
+    }
+    if (after <= 0) breakBlock(key);
   }
   function damageCar(amount, source = 'impact', impactX = car.x + 20) {
     if (amount <= 0 || !car || mode !== 'run') return;
@@ -197,21 +394,23 @@
     vibrate(source === 'door' ? 30 : 42);
     const side = impactX < car.x - 12 ? -1 : 1;
     const candidates = (car.model?.blocks || []).filter(b => !b.spec.wheel && (car.blockHP[b.key] ?? 0) > 0).sort((a, b) => side > 0 ? b.x - a.x : a.x - b.x);
-    const target = candidates[0] || car.model?.blocks.find(b => b.id === 'cargo');
+    const pool = candidates.slice(0, 3);
+    const target = (Math.random() < .5 ? pool[0] : pool[Math.floor(Math.random() * pool.length)]) || car.model?.blocks.find(b => b.id === 'cargo');
+    car.hitSide = -side;
     if (target) damageBlock(target.key, d * (source === 'door' ? 2.15 : 1.05));
     if (car.health <= 0) car.crash = true;
   }
   // ---- Zombiler: yürür, hızlı geçersen ezilir, yavaşlarsan ısırır ----
-  function killZombie(z) {
+  function killZombie(z, blastX) {
     if (!z || !z.alive) return;
     z.alive = 0; kills++;
     combo = comboT > 0 ? combo + 1 : 1; comboT = 3.4; bestCombo = Math.max(bestCombo, combo);
     const gain = Math.round(6 * (1 + Math.min(combo - 1, 6) * .3)); bonusCoins += gain;
     const gy = T(z.x), spec = Zombies.TYPES[z.type] || Zombies.TYPES.walker;
-    popup(z.x, gy - 70, '+' + gain + (combo > 1 ? '  x' + combo : ''), '#d6ff8a', 17);
+    popup(z.x, gy - 70, '+' + gain + ' FN' + (combo > 1 ? '  x' + combo : ''), '#d6ff8a', 17);
     if (window.AudioFX) AudioFX.play('splat');
     // Çizgi film efekti: zombi havaya fırlar, yıldızlar ve beyaz bulutlar çıkar.
-    debris.push({ kind: 'zombie', ztype: z.type, x: z.x, y: gy, vx: Math.max(90, car.vx * .85) / Math.sqrt(spec.mass) + rand(-30, 40), vy: -rand(260, 380) / Math.sqrt(spec.mass), a: 0, w: rand(4, 8) / Math.sqrt(spec.mass), life: 2.2, phase: z.phase, dir: Math.sign(car.x - z.x) || 1, scale: spec.scale });
+    debris.push({ kind: 'zombie', ztype: z.type, x: z.x, y: gy, vx: blastX != null ? Math.sign(z.x - blastX || 1) * rand(160, 300) : Math.max(90, car.vx * .85) / Math.sqrt(spec.mass) + rand(-30, 40), vy: -rand(blastX != null ? 380 : 260, blastX != null ? 560 : 380) / Math.sqrt(spec.mass), a: 0, w: rand(4, 8) / Math.sqrt(spec.mass), life: 2.2, phase: z.phase, dir: Math.sign(car.x - z.x) || 1, scale: spec.scale });
     gore(z.x, gy - 32, Math.round(8 + spec.mass * 3)); puffs(z.x, gy - 8, 2, 7 + spec.mass, 70, '#8d8574');
   }
   function gore(x, y, n) {
@@ -227,6 +426,7 @@
     }
     if (car.x + VW / S + 200 > nextHorde) {
       for (let i = 0; i < 6 + (activeLevel?.world || 1) * 2; i++) zombies.push(Zombies.create(nextHorde + i * 30, nextHorde + i * 13.7, rules.types));
+      if (Math.random() < .7) placeBarrels(nextHorde + 40, Math.random() < .4 ? 2 : 1);
       popup(car.x + 180, car.y - 110, 'SÜRÜ YAKLAŞIYOR', '#ff8a6a', 22);
       nextHorde += 3800;
     }
@@ -289,6 +489,8 @@
       fx.push({ kind: 'puff', x: car.x - 30 * co - 17 * si, y: car.y - 30 * si + 17 * co, vx: -Math.abs(car.vx) * .1 + rand(-14, 6), vy: rand(-30, -8), l: .5, max: .5, s: rand(4, 7), gy: -14, tone: '#f4f0e0' });
     }
     updateEnemies(dt);
+    if (car.cargoLost) { over(); return; }
+    updateHazards(dt);
     if (car.cargoLost) { over(); return; }
 
     while (nextPickup < car.x + W / S + 500) { const roll = Math.random(); pickups.push({ x: nextPickup, used: false, kind: roll < .36 ? 'repair' : roll < .68 ? 'fuel' : 'nitro' }); nextPickup += rand(1250, 1800); }
@@ -394,9 +596,9 @@
       <div class="ribbon-title ${succeeded ? 'good' : ''}">${title}</div>
       <div class="sub">${campaign ? 'Dünya ' + activeLevel.world + ' · Bölüm ' + activeLevel.id + ' · ' + activeLevel.name : 'Hayatta kalma raporu'}</div>
       <div class="stars" role="img" aria-label="${stars} yıldız">${[0, 1, 2].map(i => icon('star', i < stars ? 'on' : '')).join('')}</div>
-      ${isRecord ? '<div class="record">Yeni rekor!</div>' : ''}${thrift ? '<div class="record" style="background:linear-gradient(#a6ee5c,#4fa51c);border-color:#2f6a0b;text-shadow:0 .09em 0 #2f6a0b">Tasarruf bonusu +40 ₡</div>' : ''}
-      <div class="res-grid">${tile('Mesafe', km + ' m')}${tile('Rekor', sv.best + ' m')}${tile('Ezilen zombi', kills)}${tile('En iyi kombo', 'x' + Math.max(1, bestCombo))}${tile('Kopan parça', lost)}${tile('Kazanç', '₡ ' + earned)}</div>
-      <p class="bal">Bakiye <b>₡ ${sv.coins}</b></p>
+      ${isRecord ? '<div class="record">Yeni rekor!</div>' : ''}${thrift ? '<div class="record" style="background:linear-gradient(#a6ee5c,#4fa51c);border-color:#2f6a0b;text-shadow:0 .09em 0 #2f6a0b">Tasarruf bonusu +40 FN</div>' : ''}
+      <div class="res-grid">${tile('Mesafe', km + ' m')}${tile('Rekor', sv.best + ' m')}${tile('Ezilen zombi', kills)}${tile('En iyi kombo', 'x' + Math.max(1, bestCombo))}${tile('Kopan parça', lost)}${tile('Kazanç', earned + ' FN')}</div>
+      <p class="bal">Bakiye <b>${sv.coins} FN</b></p>
       <div class="res-actions">${mainAction}${campaign ? `<button id="again" class="btn blue">${icon('restart')}Baştan dene</button>` : ''}<button id="levelResults" class="btn blue">${icon('map')}Bölümler</button><button id="home" class="btn cream">${icon('home')}Ana menü</button></div></div>`;
     show('over');
   }
@@ -450,7 +652,7 @@
       <header class="b-top"><button id="buildBack" class="rbtn" aria-label="Geri">${icon('back')}</button>
         <div class="sign"><small>${buildLevel.id} · ${buildLevel.area}</small><b>${buildLevel.name}</b></div>
         <span class="pill star" title="Bölüm hedefi">${icon('flag')} ${buildLevel.goal} m</span>
-        <span class="pill" id="costPill" title="Araç maliyeti. Bütçenin altında kalırsan +40 ₡ tasarruf bonusu kazanırsın.">₡ <span id="costVal">0</span> / ${buildLevel.budget.coins}</span></header>
+        <span class="pill" id="costPill" title="Araç maliyeti. Bütçenin altında kalırsan +40 FN tasarruf bonusu kazanırsın."><span id="costVal">0</span> / ${buildLevel.budget.coins} FN</span></header>
       <div class="b-main">
         <div class="b-tools"><button id="buildUndo" class="rbtn blue sm" aria-label="Geri al">${icon('undo')}</button><button id="buildRedo" class="rbtn blue sm" aria-label="Yinele">${icon('undo', 'flip')}</button><button id="buildClear" class="rbtn blue sm" aria-label="Temizle">${icon('trash')}</button><button id="buildReset" class="rbtn blue sm" aria-label="Son tasarıma dön">${icon('restart')}</button></div>
         <div class="b-stage"><canvas id="bc" role="img" aria-label="Araç tasarım ızgarası. Dokun ya da sürükleyerek parça yerleştir."></canvas></div>
@@ -506,11 +708,11 @@
     const check = Builder.validate(editGrid, buildRules()), s = check.stats; lastCheck = check;
     const spec = Builder.BLOCKS[selectedBlock];
     $('pcName').textContent = spec ? spec.name : 'Silgi';
-    $('pcPrice').textContent = spec ? (spec.cost ? '₡ ' + spec.cost + ' · ' : 'Ücretsiz · ') + spec.mass + ' kütle' : 'Parçayı kaldırır';
+    $('pcPrice').textContent = spec ? (spec.cost ? spec.cost + ' FN · ' : 'Ücretsiz · ') + spec.mass + ' kütle' : 'Parçayı kaldırır';
     $('pcDesc').textContent = spec ? spec.desc : 'Dokunduğun ya da sürüklediğin parçaları siler.';
     const img = $('pcImg'); if (spec) { img.src = Art.icon(selectedBlock, 56); img.style.visibility = ''; } else img.style.visibility = 'hidden';
     const ratio = Math.round(Builder.powerRatio(s));
-    $('bStats').innerHTML = [['Blok', s.blocks], ['Kütle', s.mass.toFixed(1)], ['Güç/kütle', ratio, ratio > 0 && ratio < 60 ? 'bad' : ''], ['Teker', s.wheels], ['Güç', Math.round(s.power + s.air)], ['Maliyet', '₡ ' + s.cost]].map(([a, b, cls]) => `<span class="${cls || ''}"><b>${b}</b><small>${a}</small></span>`).join('');
+    $('bStats').innerHTML = [['Blok', s.blocks], ['Kütle', s.mass.toFixed(1)], ['Güç/kütle', ratio, ratio > 0 && ratio < 60 ? 'bad' : ''], ['Teker', s.wheels], ['Güç', Math.round(s.power + s.air)], ['Maliyet', s.cost + ' FN']].map(([a, b, cls]) => `<span class="${cls || ''}"><b>${b}</b><small>${a}</small></span>`).join('');
     $('costVal').textContent = s.cost;
     $('costPill').classList.toggle('star', s.cost <= buildLevel.budget.coins);
     const msg = check.valid ? (check.warnings[0] || 'Tasarım hazır. İstediğin gibi değiştirmeye devam edebilirsin.') : check.errors[0];
@@ -560,8 +762,8 @@
     const health = clamp(sv.condition, 0, 100), repairCost = Math.max(0, Math.round((100 - health) * .72));
     const progressEntries = Object.values(sv.progress || {});
     const completed = progressEntries.filter(v => v?.completed).length, stars = progressEntries.reduce((n, v) => n + clamp(v?.stars || 0, 0, 3), 0);
-    const upgrades = Object.keys(UP).map(k => `<div class="shop-card"><b>${UP[k][0]}</b><small>${UP[k][2]}</small><span class="level">Seviye ${sv.lv[k]} / 10</span><button class="btn sm ${sv.lv[k] >= 10 ? 'cream' : ''}" data-u="${k}" ${sv.lv[k] >= 10 || sv.coins < cost(k) ? 'disabled' : ''}>${sv.lv[k] >= 10 ? 'Maksimum' : '₡ ' + cost(k) + ' · Yükselt'}</button></div>`).join('');
-    $('garage').innerHTML = `<div class="page"><header class="page-head"><button id="home" class="rbtn" aria-label="Ana menü">${icon('back')}</button><div class="sign"><b>Garaj</b></div><span class="pill star">₡ ${sv.coins}</span></header>
+    const upgrades = Object.keys(UP).map(k => `<div class="shop-card"><b>${UP[k][0]}</b><small>${UP[k][2]}</small><span class="level">Seviye ${sv.lv[k]} / 10</span><button class="btn sm ${sv.lv[k] >= 10 ? 'cream' : ''}" data-u="${k}" ${sv.lv[k] >= 10 || sv.coins < cost(k) ? 'disabled' : ''}>${sv.lv[k] >= 10 ? 'Maksimum' : cost(k) + ' FN · Yükselt'}</button></div>`).join('');
+    $('garage').innerHTML = `<div class="page"><header class="page-head"><button id="home" class="rbtn" aria-label="Ana menü">${icon('back')}</button><div class="sign"><b>Garaj</b></div><span class="pill star">${sv.coins} FN</span></header>
       <div class="page-body"><div class="garage-grid"><section class="panel garage-car"><canvas id="gc" role="img" aria-label="Kayıtlı araç tasarımın"></canvas>
         <div class="stat-line"><span>Gövde dayanımı</span><div class="mini-bar"><i style="width:${health}%"></i></div><b>${Math.round(health)}%</b></div>
         <div class="stat-line"><span>En iyi mesafe</span><b>${sv.best} m</b></div>
@@ -569,7 +771,7 @@
         <div class="stat-line"><span>Tekerlek · güç</span><b>${s.wheels} · ${Math.round(s.power + s.air)}</b></div>
         <div class="stat-line"><span>Bölüm · yıldız</span><b>${completed}/15 · ${stars}/45</b></div></section>
         <section><div class="shop-grid">${upgrades}</div></section></div>
-        <div class="garage-actions"><button id="repairCar" class="btn" ${repairCost === 0 || sv.coins < repairCost ? 'disabled' : ''}>${icon('wrench')}Onarım · ₡ ${repairCost}</button><button id="garageBuild" class="btn blue">${icon('wrench')}Tasarımı düzenle</button><button id="go" class="btn lg">${icon('play')}Oyuna dön</button></div>
+        <div class="garage-actions"><button id="repairCar" class="btn" ${repairCost === 0 || sv.coins < repairCost ? 'disabled' : ''}>${icon('wrench')}Onarım · ${repairCost} FN</button><button id="garageBuild" class="btn blue">${icon('wrench')}Tasarımı düzenle</button><button id="go" class="btn lg">${icon('play')}Oyuna dön</button></div>
         <small class="garage-note">Parçaların kütlesi, yerleşimi ve sayısı sürüş fiziğini doğrudan etkiler. Tasarımın her bölüm için ayrı saklanır.</small></div></div>`;
     show('garage'); drawVehiclePreview($('gc'), model);
   }
@@ -757,6 +959,7 @@
       const k = clamp(f.l / (f.max || .55), 0, 1);
       if (f.kind === 'puff') Art.puff(g, f.x, f.y, f.s * (1.1 + (1 - k) * .9), k * .9, f.tone);
       else if (f.kind === 'star') { g.globalAlpha = Math.min(1, k * 2.2); Art.star(g, f.x, f.y, f.s, f.rot, '#ffd23a', '#a56b00', 1.1); g.globalAlpha = 1; }
+      else if (f.kind === 'ring') Hazards.ring(g, f);
       else if (f.kind === 'plank') { g.save(); g.globalAlpha = Math.min(1, k * 2); g.translate(f.x, f.y); g.rotate(f.rot); g.fillStyle = f.c; g.strokeStyle = 'rgba(60,30,10,.7)'; g.lineWidth = .8; g.fillRect(-f.s, -f.s * .35, f.s * 2, f.s * .7); g.strokeRect(-f.s, -f.s * .35, f.s * 2, f.s * .7); g.restore(); }
       else { g.globalAlpha = k; g.fillStyle = f.c; g.beginPath(); g.arc(f.x, f.y, Math.max(1, f.s * .6), 0, 7); g.fill(); g.globalAlpha = 1; }
     }
@@ -784,11 +987,17 @@
     const x0 = cam.x - 50, x1 = cam.x + VW / S + 50, bottom = cam.y + VH / S + 140;
     Scenery.terrain(g, th, x => T(x), x0, x1, bottom);
     const scene = mode === 'run' || mode === 'pause' || mode === 'over' || mode === 'menu';
+    for (const r of P.rampList(activeLevel)) if (r.x + r.len + r.drop > x0 && r.x < x1) Hazards.ramp(g, x => T(x), x => P.rampOffset(x, activeLevel), r);
     if (scene) {
+      for (const n of nests) if (n.x > x0 - 170 && n.x < x1 + 170) Hazards.nest(g, n, clockT);
+      for (const b of barrels) if (b.alive && b.x > x0 - 40 && b.x < x1 + 40) Hazards.barrel(g, b, T(b.x), clockT);
       for (const p of pickups) if (p.x > x0 - 40 && p.x < x1 + 40) Art.pickup(g, p.kind, p.x, T(p.x), clockT);
       for (const z of zombies) if (z.alive && z.x > x0 - 80 && z.x < x1 + 80) drawZombieWorld(z);
       drawCar();
-      debris.forEach(drawDebris); drawFx(); drawPopups();
+      debris.forEach(drawDebris);
+      for (const k of chunks) if (k.x > x0 - 30 && k.x < x1 + 30) Hazards.chunk(g, k, clamp(k.life, 0, 1));
+      for (const bl of bullets) Hazards.bullet(g, bl);
+      drawFx(); drawPopups();
     }
     g.globalAlpha = 1; g.restore();
     Scenery.drawForeground(g, th, view);
@@ -799,7 +1008,7 @@
 
   // Ana menüde araç yolda yavaşça ilerler; sahne canlı görünür.
   function attract(dt) {
-    if (zombies.length || debris.length || fx.length || popups.length || pickups.length) { zombies = []; debris = []; fx = []; popups = []; pickups = []; }
+    if (zombies.length || debris.length || fx.length || popups.length || pickups.length || chunks.length || barrels.length || nests.length || bullets.length) { zombies = []; debris = []; fx = []; popups = []; pickups = []; chunks = []; barrels = []; nests = []; bullets = []; }
     attractX += 170 * dt; const x = attractX, sl = (T(x + 28) - T(x - 28)) / 56;
     car.x = x; car.y = T(x) - car.model.bottom - 3; car.a = Math.atan(sl) * .92; car.vx = 170; car.vy = 0; car.wr += 170 / 14 * dt; car.rpm = 1500; car.ground = true; car.doorThreat = 0;
     cam.x = car.x - .29 * VW / S; cam.y = car.y - .55 * VH / S; cam.shake = 0;

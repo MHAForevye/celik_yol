@@ -52,7 +52,7 @@
   }
   function play(name) {
     if (!enabled) return;
-    const now = performance.now(), wait = name === 'impact' ? 90 : name === 'down' ? 85 : 170;
+    const now = performance.now(), wait = name === 'impact' ? 90 : name === 'down' ? 85 : name === 'gun' ? 55 : name === 'crack' ? 60 : 170;
     if (cooldown[name] && now - cooldown[name] < wait) return;
     cooldown[name] = now; wake(); if (!ctx) return;
     switch (name) {
@@ -69,6 +69,9 @@
       case 'rocket': noise(.32, .16, 1400); oscillator(72, .34, 'sawtooth', .08, 210); break;
       case 'success': oscillator(523, .14, 'triangle', .08, 0); oscillator(659, .14, 'triangle', .08, 0, .12); oscillator(784, .24, 'triangle', .1, 0, .24); break;
       case 'combo': oscillator(660, .08, 'triangle', .07, 0); oscillator(880, .08, 'triangle', .07, 0, .07); oscillator(1320, .16, 'triangle', .07, 0, .14); break;
+      case 'boom': noise(.7, .34, 360); oscillator(58, .6, 'sawtooth', .16, -40); oscillator(120, .3, 'square', .06, -80, .03); break;
+      case 'gun': noise(.05, .09, 2600); oscillator(210, .05, 'square', .035, -120); break;
+      case 'crack': noise(.09, .13, 1500); oscillator(300, .07, 'triangle', .05, -140); break;
       case 'click': oscillator(420, .035, 'triangle', .035, 80); break;
     }
   }

@@ -313,7 +313,11 @@
         const o = { t, hp: clamp(cur / b.hp, 0, 1), on: !!st.gas, wr: st.wr || 0, burn: st.rocketBurn > 0, spent: !!st.rocketSpent, face: st.face, look: st.look,
           hue: (b.r * 3 + b.c) | 0, counter: -(st.a || 0) };
         if (b.id === 'fan') o.on = true;
-        c.save(); c.translate(b.x, b.y); draw(c, o); c.restore();
+        c.save(); c.translate(b.x, b.y);
+        // Hasarlı parça sallanır ve hafif eğilir (yalnızca gerçek sürüşte, tekerlekler hariç).
+        const hpR = o.hp;
+        if (hp && hpR < .5 && !b.spec.wheel) { const k = (.5 - hpR) / .5, ph = (b.r * 5 + b.c * 3) % 6.28; c.rotate(Math.sin(t * 22 + ph) * .035 * k + Math.sin(ph) * .09 * k); c.translate(0, k * 1.6); }
+        draw(c, o); c.restore();
       }
     }
   }

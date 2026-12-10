@@ -10,8 +10,8 @@
   };
   const WORLD = [
     // Dünya 1 — temel sürüş ve araç parçalarını öğrenme.
-    { id:'1-1', world:1, name:'İlk Teslimat', area:'Çiftlik yolu', grid:[12,8], budget:{coins:150}, allowed:all, goal:150, goalX:6000, fuel:18, seed:101, terrain:{hills:.55,gaps:[]}, zombies:{density:.34,types:['walker'],safeStart:650}, stars:{zombiesCrushed:2}, hint:'Teslimat kutusunu araca bağla. Motor + tekerlek ya da uçak motoru; tasarım tamamen serbest.' },
-    { id:'1-2', world:1, name:'Çatlak Köprü', area:'Orman geçidi', grid:[12,8], budget:{coins:220}, allowed:all, goal:180, goalX:7200, fuel:21, seed:202, terrain:{hills:.7,gaps:[]}, zombies:{density:.4,types:['walker','runner'],safeStart:720}, stars:{zombiesCrushed:4}, hint:'Demir çerçeve ağırdır ama darbelerde ahşaptan çok daha uzun dayanır.' },
+    { id:'1-1', world:1, name:'İlk Teslimat', area:'Çiftlik yolu', grid:[12,8], budget:{coins:150}, allowed:all, goal:150, goalX:6000, fuel:18, seed:101, terrain:{hills:.55,gaps:[]}, zombies:{density:.34,types:['walker'],safeStart:650}, stars:{zombiesCrushed:2}, hint:'Teslimat kutusunu araca bağla. Yolda kırmızı varillere dikkat: çarparsan patlar. Tahta rampalar seni havaya fırlatır.' },
+    { id:'1-2', world:1, name:'Çatlak Köprü', area:'Orman geçidi', grid:[12,8], budget:{coins:220}, allowed:all, goal:180, goalX:7200, fuel:21, seed:202, terrain:{hills:.7,gaps:[]}, zombies:{density:.4,types:['walker','runner'],safeStart:720}, stars:{zombiesCrushed:4}, hint:'Çatıdaki makineli tüfek zombisi seni vurur. Önünde varil varsa patlayıp yuvayı çökertebilir.' },
     { id:'1-3', world:1, name:'Dikenli Sırt', area:'Terk edilmiş yol', grid:[12,8], budget:{coins:300}, allowed:all, goal:213, goalX:8500, fuel:24, seed:303, terrain:{hills:.82,gaps:[]}, zombies:{density:.47,types:['walker','runner','fatty'],safeStart:760}, stars:{zombiesCrushed:5}, hint:'Ön kazık, zombileri ezmeyi kolaylaştırır; büyük tekerlek engelleri aşar.' },
     { id:'1-4', world:1, name:'Sisli Orman', area:'Sık orman', grid:[12,8], budget:{coins:390}, allowed:all, goal:250, goalX:10000, fuel:27, seed:404, terrain:{hills:.96,gaps:[]}, zombies:{density:.53,types:['walker','runner','jumper','fatty'],safeStart:820}, stars:{zombiesCrushed:7}, hint:'Kalkan zombilerin tutunmasını azaltır; yay sert inişleri yumuşatır.' },
     { id:'1-5', world:1, name:'Mezarlık Çıkışı', area:'Mezarlık tüneli', grid:[12,8], budget:{coins:520}, allowed:all, goal:313, goalX:12500, fuel:30, seed:505, terrain:{hills:1.05,gaps:[]}, zombies:{density:.6,types:['runner','jumper','fatty','gravedigger'],safeStart:900}, stars:{zombiesCrushed:9}, hint:'Roketi zor anlarda tetikle. Balon ve şemsiye de uçuşlu tasarımlar için hazır.' },
@@ -31,7 +31,9 @@
     { id:'3-5', world:3, name:'Son Teslimat', area:'Kurtuluş yolu', grid:[12,8], budget:{coins:1850}, allowed:all, goal:725, goalX:29000, fuel:58, seed:1515, terrain:{hills:1.46,gaps:[]}, zombies:{density:.74,types:['runner','jumper','fatty','gravedigger'],safeStart:1250}, stars:{zombiesCrushed:18}, hint:'Son etaptasın. Dengeli araç, sağlam kargo ve doğru roket zamanı zaferi getirir.' },
   ];
   // v9: etaplar iki kat uzun, sürüler yoğun, arazi daha sert.
-  WORLD.forEach(l => {
+  WORLD.forEach((l, i) => {
+    // v10: patlayıcı varil sıklığı ve makineli tüfek yuvası yoğunluğu bölümle artar (1-1'de yuva yok).
+    l.hazards = { barrels: +(.8 + i * .04).toFixed(2), nests: i === 0 ? 0 : +(.5 + i * .07).toFixed(2) };
     l.goal *= 2; l.goalX *= 2; l.fuel = Math.round(l.fuel * 2.4);
     l.terrain.hills *= 1.1;
     l.zombies.density = Math.min(.95, l.zombies.density + .14);

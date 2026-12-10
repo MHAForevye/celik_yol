@@ -1,8 +1,10 @@
-# Çelik Yol: Zombi Teslimat — v8.0
+# Çelik Yol: Zombi Teslimat — v10.0
 
 **Araç kur, zombilerle dolu yoldan geç ve teslimat kutusunu bitişe ulaştır.** Çelik Yol; Bad Piggies tarzı ızgara tabanlı araç tasarımı, fizik tabanlı sürüş ve çizgi-film tarzı zombi aksiyonunu birleştiren çevrimdışı oynanabilen bir HTML5 Canvas oyunudur.
 
 ## Bu sürümde
+
+- **v10:** para birimi FN; parça parça fiziksel kırılma; makineli tüfekli zombi yuvaları; patlayıcı variller; tahta rampalar (ayrıntı: `YAMA_NOTLARI.md`, fikirler: `FIKIRLER.md`).
 
 - **Çizgi film görünümü (Bad Piggies esintili):** parlak çimen şeritli, kaldırım taşı dokulu araziler; palmiyeli orman, gün batımlı şehir ve dolunaylı mezarlık dünyaları; yeşil yuvarlak butonlar, mavi ikon kareleri, köpüklü alt bar, krem paneller ve ahşap tabelalar. Görsel dosya yok: her şey Canvas 2D ve SVG ile çizilir.
 - **Serbest araç tasarımı:** parça kilidi, blok sınırı ve bütçe engeli yok. Her bölümde 12×8 ızgara ve tüm parçalar açık. Yalnızca teslimat kutusu ve aracı hareket ettirecek bir güç kaynağı gerekir; araca bağlı olmayan parçalar kırmızı çizgiyle gösterilir ve yola çıkmaz. Tekerleksiz kızaklar da çalışır.
