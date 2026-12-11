@@ -2,7 +2,13 @@
 
 Yapılanlar v10'da (✅), sıradakiler öneridir.
 
-## ✅ Bu yamada
+## ✅ v12
+- Zırh plakası, tamir robotu, tükürükçü zombi, sıçrama yastığı, ateş varili, sonuç sayaçları
+
+## ✅ v11
+- Otomatik taret, bombacı zombi, zehirli varil, mayın, takla/atlayış bonusu
+
+## ✅ v10
 - FN para birimi
 - Parça parça kırılan ahşap/demir/roket (kıymık fiziği, sallanan hasarlı bloklar)
 - Çatıda sabit makineli tüfekli zombi nişancı binaları

@@ -208,6 +208,34 @@
     if (o.hp < .4) cracks(c, o.hp, INK.wood);
   };
 
+  PART.plate = (c, o) => {
+    c.beginPath(); rr(c, -13.6, -13.6, 27.2, 27.2, 3.4); fillc(c, lg(c, -13, -13, 13, 13, '#9aa5ad', '#3d474e', '#6b767e')); strk(c, INK.steel, 2);
+    c.beginPath(); rr(c, -10, -10, 20, 20, 2); strk(c, 'rgba(20,26,30,.55)', 1.2);
+    for (const [x, y] of [[-9.6, -9.6], [9.6, -9.6], [-9.6, 9.6], [9.6, 9.6]]) nail(c, x, y, 1.6, '#262d33', '#dfe6ea', INK.steel);
+    c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1.2; c.lineCap = 'round'; c.beginPath(); c.moveTo(-7, -2); c.lineTo(-1, -8); c.moveTo(-8, 4); c.lineTo(4, -8); c.stroke();
+    c.fillStyle = 'rgba(255,210,58,.85)'; c.beginPath(); c.moveTo(-4, 11); c.lineTo(0, 5); c.lineTo(4, 11); c.closePath(); c.fill();
+    if (o.hp < .5) cracks(c, o.hp, INK.steel);
+  };
+  PART.repair = (c, o) => {
+    c.beginPath(); rr(c, -12, -11, 24, 22, 4); fillc(c, lg(c, 0, -11, 0, 11, '#f4f6f6', '#9aa5ab')); strk(c, INK.steel, 1.8);
+    c.beginPath(); rr(c, -3, -8, 6, 16, 1.4); fillc(c, '#3fbf4a'); c.beginPath(); rr(c, -8, -3, 16, 6, 1.4); fillc(c, '#3fbf4a');
+    c.beginPath(); rr(c, -3, -8, 6, 16, 1.4); strk(c, '#1c6a24', 1); c.beginPath(); rr(c, -8, -3, 16, 6, 1.4); strk(c, '#1c6a24', 1);
+    c.save(); c.translate(9, -9); c.rotate((o.t || 0) * 3); c.beginPath(); for (let i = 0; i < 6; i++) { const q = i / 6 * TAU, r = i % 2 ? 2.4 : 3.6; c.lineTo(Math.cos(q) * r, Math.sin(q) * r); } c.closePath(); fillc(c, '#ffd23a'); strk(c, INK.steel, .8); c.restore();
+    if (o.hp < .4) cracks(c, o.hp, INK.steel);
+  };
+  PART.turret = (c, o) => {
+    c.beginPath(); rr(c, -12, 3.5, 24, 9.5, 3); fillc(c, lg(c, 0, 3, 0, 13, '#9aa5ad', '#4a545b')); strk(c, INK.steel, 1.5);
+    nail(c, -8, 8.4, 1.2, '#2c3237', '#dfe6ea', INK.steel); nail(c, 8, 8.4, 1.2, '#2c3237', '#dfe6ea', INK.steel);
+    c.save(); c.translate(0, 1); c.rotate(o.aim || 0);
+    c.beginPath(); rr(c, 3, -2.8, 17, 5.6, 1.6); fillc(c, lg(c, 0, -3, 0, 3, '#7b868e', '#2d343a')); strk(c, INK.steel, 1.3);
+    c.fillStyle = '#14181b'; c.fillRect(17.5, -3.4, 3.2, 6.8);
+    if (o.flash) { c.beginPath(); c.moveTo(20.5, 0); for (let i = 0; i < 8; i++) { const q = -1.2 + i * .34, r = i % 2 ? 6 : 11; c.lineTo(20.5 + Math.cos(q) * r, Math.sin(q) * r); } c.closePath(); fillc(c, '#ffe27a'); strk(c, '#ff8a1e', 1); }
+    c.restore();
+    c.beginPath(); c.arc(0, 3.5, 9, Math.PI, 0); c.closePath(); fillc(c, lg(c, -9, -6, 9, 4, '#dfe6ea', '#5d6870', '#a7b2b9')); strk(c, INK.steel, 1.6);
+    c.beginPath(); c.arc(-2.6, -.6, 2.2, Math.PI * 1.1, Math.PI * 1.7); strk(c, 'rgba(255,255,255,.8)', 1.3);
+    if (o.hp < .4) cracks(c, o.hp, INK.steel);
+  };
+
   PART.spring = (c, o) => {
     c.beginPath(); rr(c, -12.4, -13.6, 24.8, 4.6, 2); fillc(c, lg(c, 0, -13, 0, -9, '#eef1f2', '#7a828a')); strk(c, INK.steel, 1.3);
     c.beginPath(); rr(c, -12.4, 9, 24.8, 4.6, 2); fillc(c, lg(c, 0, 9, 0, 13.6, '#eef1f2', '#7a828a')); strk(c, INK.steel, 1.3);
@@ -295,7 +323,7 @@
   };
 
   // Katman sırası: tekerlekler arkada, çerçeveler, makineler, kargo, süs/kanatlar önde.
-  const LAYERS = [['wheel', 'bigwheel'], ['wood', 'iron', 'shield', 'spring'], ['engine', 'plane', 'jet', 'fan', 'rocket', 'spike'], ['cargo'], ['balloon', 'umbrella']];
+  const LAYERS = [['wheel', 'bigwheel'], ['wood', 'iron', 'shield', 'plate', 'spring'], ['engine', 'plane', 'jet', 'fan', 'rocket', 'spike', 'repair', 'turret'], ['cargo'], ['balloon', 'umbrella']];
   const LAYER_OF = {}; LAYERS.forEach((ids, i) => ids.forEach(id => LAYER_OF[id] = i));
 
   // Araç çizimi: oyun, garaj önizlemesi ve ana menü aynı fonksiyonu kullanır.
@@ -311,7 +339,7 @@
         if (cur <= 0) continue;
         const draw = PART[b.id]; if (!draw) continue;
         const o = { t, hp: clamp(cur / b.hp, 0, 1), on: !!st.gas, wr: st.wr || 0, burn: st.rocketBurn > 0, spent: !!st.rocketSpent, face: st.face, look: st.look,
-          hue: (b.r * 3 + b.c) | 0, counter: -(st.a || 0) };
+          hue: (b.r * 3 + b.c) | 0, counter: -(st.a || 0), aim: st.aim ? st.aim[b.key] : undefined, flash: !!(st.flash && st.flash[b.key] > 0) };
         if (b.id === 'fan') o.on = true;
         c.save(); c.translate(b.x, b.y);
         // Hasarlı parça sallanır ve hafif eğilir (yalnızca gerçek sürüşte, tekerlekler hariç).
@@ -323,7 +351,7 @@
   }
 
   // ---- Palet/atölye ikonları (data URL, önbellekli) ----
-  const ICONVIEW = { balloon: { s: .56, y: 15 }, umbrella: { s: .82, y: 8 }, wheel: { s: 1.12 }, bigwheel: { s: .92 }, plane: { s: .9, x: -1 }, rocket: { s: .9, x: -2 }, spike: { s: .94, x: -2 }, jet: { s: .96 }, engine: { s: .96 }, cargo: { s: 1.12 }, wood: { s: 1.14 }, iron: { s: 1.14 }, shield: { s: 1.14 }, spring: { s: 1.1 }, fan: { s: 1.08 } };
+  const ICONVIEW = { balloon: { s: .56, y: 15 }, umbrella: { s: .82, y: 8 }, wheel: { s: 1.12 }, bigwheel: { s: .92 }, plane: { s: .9, x: -1 }, rocket: { s: .9, x: -2 }, spike: { s: .94, x: -2 }, jet: { s: .96 }, engine: { s: .96 }, cargo: { s: 1.12 }, wood: { s: 1.14 }, iron: { s: 1.14 }, shield: { s: 1.14 }, spring: { s: 1.1 }, fan: { s: 1.08 }, turret: { s: .96, x: -2 }, plate: { s: 1.14 }, repair: { s: 1.04 } };
   const iconCache = new Map();
   function icon(id, px, extra) {
     if (typeof document === 'undefined' || !PART[id]) return '';

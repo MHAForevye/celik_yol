@@ -7,6 +7,8 @@
   const ZS = {
     walker:      { skin: ['#9ca384', '#596046'], shirt: ['#52636d', '#2b363d'], pants: '#3d352c', shoe: '#1d1915' },
     runner:      { skin: ['#a8a58a', '#656048'], shirt: ['#7d4535', '#43211a'], pants: '#282d36', shoe: '#8b877c' },
+    bomber:      { skin: ['#b3a07a', '#6e5a3a'], shirt: ['#8c3a2a', '#4a1b12'], pants: '#2d2a24', shoe: '#1a1612' },
+    spitter:     { skin: ['#a8d868', '#5f8f2c'], shirt: ['#4a6b2a', '#26391a'], pants: '#2a3326', shoe: '#17200f' },
     jumper:      { skin: ['#8f9f8a', '#4e5d4d'], shirt: ['#494252', '#26212d'], pants: '#2c2933', shoe: '#1b1b1b' },
     fatty:       { skin: ['#99996f', '#59593a'], shirt: ['#7c6d46', '#473c22'], pants: '#343b46', shoe: '#1f1711' },
     gravedigger: { skin: ['#7f8c76', '#414c3c'], shirt: ['#51402f', '#2a2017'], pants: '#2e2821', shoe: '#14100c' },

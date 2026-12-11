@@ -7,6 +7,7 @@
     wood:     { name: 'Ahşap çerçeve',    short: 'Ahşap',   cat: 'frame',  mass: 1,    hp: 48,  cost: 5,   material: 'wood',   desc: 'Hafif ve ucuz çerçeve. Sert darbede kırılır.' },
     iron:     { name: 'Demir çerçeve',    short: 'Demir',   cat: 'frame',  mass: 2.2,  hp: 125, cost: 14,  material: 'iron',   desc: 'Ağır ama çok dayanıklı.' },
     shield:   { name: 'Kafes / kalkan',   short: 'Kafes',   cat: 'frame',  mass: 1.5,  hp: 108, cost: 24,  material: 'iron',   shield: 1, desc: 'Zombilerin tutunmasını ve ısırmasını azaltır.' },
+    plate:    { name: 'Zırh plakası',    short: 'Plaka',   cat: 'frame',  mass: 3.2,  hp: 230, cost: 40,  material: 'iron',   desc: 'Çok ağır ve çok sağlam. Mermi, ısırık ve patlamaya karşı en iyi koruma.' },
     wheel:    { name: 'Tekerlek',         short: 'Teker',   cat: 'wheel',  mass: 1.4,  hp: 56,  cost: 20,  material: 'rubber', wheel: 1, radius: 13, desc: 'Aracı zeminde taşır ve motordan gücü yola aktarır.' },
     bigwheel: { name: 'Büyük tekerlek',   short: 'Büyük',   cat: 'wheel',  mass: 2.1,  hp: 82,  cost: 32,  material: 'rubber', wheel: 1, radius: 17, desc: 'Engellerde daha iyi tutuş ve açıklık.' },
     engine:   { name: 'Motor',            short: 'Motor',   cat: 'power',  mass: 2.4,  hp: 76,  cost: 30,  material: 'engine', power: 1500, desc: 'Tekerlekleri döndürür. Tekerlek gerektirir.' },
@@ -18,10 +19,12 @@
     spring:   { name: 'Yay',              short: 'Yay',     cat: 'extra',  mass: 1.1,  hp: 58,  cost: 24,  material: 'iron',   spring: 1, desc: 'İniş darbelerini yumuşatır.' },
     balloon:  { name: 'Balon',            short: 'Balon',   cat: 'extra',  mass: .25,  hp: 10,  cost: 12,  material: 'cloth',  lift: 1, desc: 'Aracı yukarı çeker. Hasar alınca patlar.' },
     umbrella: { name: 'Şemsiye',          short: 'Şemsiye', cat: 'extra',  mass: .35,  hp: 22,  cost: 18,  material: 'cloth',  chute: 1, desc: 'Düşüşü yavaşlatır, inişi yumuşatır.' },
+    repair:   { name: 'Tamir robotu',    short: 'Tamir',   cat: 'extra',  mass: 1.2,  hp: 50,  cost: 90,  material: 'engine', repair: 1, desc: 'Araç giderken en hasarlı parçayı yavaş yavaş onarır. Birden fazlası daha hızlı onarır.' },
+    turret:   { name: 'Otomatik taret',   short: 'Taret',   cat: 'extra',  mass: 1.5,  hp: 62,  cost: 70,  material: 'iron',   turret: 1, desc: 'Menzildeki zombi, nişancı ve uzaktaki varilleri kendiliğinden vurur. Varilleri güvenli mesafeden patlatır.' },
     cargo:    { name: 'Teslimat kutusu',  short: 'Kargo',   cat: 'cargo',  mass: 1.05, hp: 78,  cost: 0,   material: 'cargo',  cargo: 1, desc: 'Zombi kuryenin bulunduğu kutu. Bitişe sağlam ulaşmalı.' },
   };
   // Palet sırası: çerçeveler → tekerlekler → güç → ekstralar → kargo.
-  const ORDER = ['wood', 'iron', 'shield', 'wheel', 'bigwheel', 'engine', 'plane', 'jet', 'fan', 'rocket', 'spike', 'spring', 'balloon', 'umbrella', 'cargo'];
+  const ORDER = ['wood', 'iron', 'shield', 'plate', 'wheel', 'bigwheel', 'engine', 'plane', 'jet', 'fan', 'rocket', 'spike', 'spring', 'balloon', 'umbrella', 'repair', 'turret', 'cargo'];
   const CATS = { frame: 'Çerçeve', wheel: 'Tekerlek', power: 'Güç', extra: 'Ekstra', cargo: 'Kargo' };
 
   // Eski (v7) küçük ızgaradaki varsayılan araç; yeni ızgarada ortalanarak yerleştirilir.
@@ -103,7 +106,7 @@
     const cellSize = Number.isFinite(options.cellSize) ? options.cellSize : CELL;
     const grid = normalize(sourceGrid, cols, rows), raw = [];
     let mass = 0, rawX = 0, rawY = 0, power = 0, fan = 0, rocket = 0, crush = 0, shield = 0, spring = 0, cargo = 0, hp = 0, cost = 0;
-    let air = 0, burn = 0, lift = 0, chute = 0, armorHp = 0, armorN = 0;
+    let air = 0, burn = 0, lift = 0, chute = 0, armorHp = 0, armorN = 0, turret = 0, repair = 0;
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
       const id = grid[r][c], spec = BLOCKS[id]; if (!spec) continue;
       const m = spec.mass, x = (c - (cols - 1) / 2) * cellSize, y = (r - (rows - 1) / 2) * cellSize;
@@ -112,7 +115,7 @@
       hp += spec.hp; cost += spec.cost; power += spec.power || 0; fan += spec.fan || 0;
       rocket += spec.rocket || 0; crush += spec.crush || 0; shield += spec.shield || 0;
       spring += spec.spring || 0; cargo += spec.cargo || 0;
-      air += spec.air || 0; burn += spec.burn || 0; lift += spec.lift || 0; chute += spec.chute || 0;
+      turret += spec.turret || 0; repair += spec.repair || 0; air += spec.air || 0; burn += spec.burn || 0; lift += spec.lift || 0; chute += spec.chute || 0;
       if (spec.material !== 'cloth') { armorHp += spec.hp; armorN++; }
     }
     const center = { x: mass ? rawX / mass : 0, y: mass ? rawY / mass : 0 };
@@ -128,7 +131,7 @@
     // Aracın en alçak noktası: tekerlekli tasarımda tekerlek tabanı, tekerleksiz tasarımda blok tabanı.
     const bottom = Math.max(Number.isFinite(wheelBottom) ? wheelBottom : -Infinity, Number.isFinite(blockBottom) ? blockBottom : -Infinity);
     const armorMul = Math.max(.55, Math.min(1.5, armorHp / Math.max(1, armorN * 68)));
-    const stats = { blocks: blocks.length, mass, hp, power, wheels: wheels.length, cargo, crush, shield, fan, rocket, spring, cost, armorMul, air, burn, lift, chute };
+    const stats = { blocks: blocks.length, mass, hp, power, wheels: wheels.length, cargo, crush, shield, fan, rocket, spring, cost, armorMul, air, burn, lift, chute, turret, repair };
     return { grid, cols, rows, cellSize, blocks, wheels, center, mass, inertia: Math.max(3600, inertiaRaw * .36), inertiaRaw,
       wheelBottom: Number.isFinite(wheelBottom) ? wheelBottom : 0, bottom: Number.isFinite(bottom) ? bottom : 0, stats };
   }

@@ -69,7 +69,8 @@
     c.fillStyle = 'rgba(20,40,10,.3)'; c.beginPath(); c.ellipse(0, 2, 17, 4.2, 0, 0, TAU); c.fill();
     const w = 13, h = 34, lean = b.lean || 0;
     c.rotate(lean);
-    c.beginPath(); rr(c, -w, -h, w * 2, h, 5); fillc(c, lg(c, -w, 0, w, 0, '#a82418', '#7a150e', '#ee5a40')); strk(c, '#3a0a06', 2);
+    const tox = b.kind === 'toxic', fire = b.kind === 'fire', P = tox ? ['#3c8a1c', '#245a0e', '#7ee04a', '#0e2a05', '#c8ff9a'] : fire ? ['#e8831f', '#a8530c', '#ffc15a', '#4a2205', '#fff3c4'] : ['#a82418', '#7a150e', '#ee5a40', '#3a0a06', '#fff3c4'];
+    c.beginPath(); rr(c, -w, -h, w * 2, h, 5); fillc(c, lg(c, -w, 0, w, 0, P[0], P[1], P[2])); strk(c, P[3], 2);
     for (const y of [-h + 8, -7]) { c.beginPath(); c.moveTo(-w, y); c.lineTo(w, y); strk(c, 'rgba(55,6,3,.75)', 2.4); }
     // sarı-siyah tehlike bandı
     c.save(); c.beginPath(); c.rect(-w, -h * .66, w * 2, h * .32); c.clip();
@@ -79,12 +80,43 @@
     c.restore();
     c.beginPath(); c.moveTo(-w, -h * .66); c.lineTo(w, -h * .66); c.moveTo(-w, -h * .34); c.lineTo(w, -h * .34); strk(c, '#3a0a06', 1.6);
     // alev işareti
-    c.beginPath(); c.moveTo(0, -h * .3); c.bezierCurveTo(6, -h * .22, 6, -h * .1, 0, -h * .05); c.bezierCurveTo(-6, -h * .1, -6, -h * .22, 0, -h * .3); fillc(c, '#fff3c4'); strk(c, '#3a0a06', 1);
+    if (tox) { for (const [px, py] of [[0, -h * .27], [-4.6, -h * .1], [4.6, -h * .1]]) { c.beginPath(); c.arc(px, py, 3.2, 0, TAU); fillc(c, P[4]); strk(c, P[3], 1); } }
+    else { c.beginPath(); c.moveTo(0, -h * .3); c.bezierCurveTo(6, -h * .22, 6, -h * .1, 0, -h * .05); c.bezierCurveTo(-6, -h * .1, -6, -h * .22, 0, -h * .3); fillc(c, P[4]); strk(c, P[3], 1); }
     // kapak
-    c.beginPath(); c.ellipse(0, -h, w, 3.6, 0, 0, TAU); fillc(c, '#5a1a12'); strk(c, '#2a0603', 1.6);
+    c.beginPath(); c.ellipse(0, -h, w, 3.6, 0, 0, TAU); fillc(c, tox ? '#1d4a0b' : fire ? '#5a2a08' : '#5a1a12'); strk(c, '#2a0603', 1.6);
     c.beginPath(); c.arc(-5, -h, 1.6, 0, TAU); fillc(c, '#ffd23a');
     c.fillStyle = 'rgba(255,255,255,.3)'; c.beginPath(); rr(c, -w + 3.2, -h + 6, 3.6, h - 14, 1.8); c.fill();
     if (b.fuse > 0 && Math.sin(t * 70) > 0) { c.globalAlpha = .6; c.fillStyle = '#fff'; c.beginPath(); rr(c, -w, -h, w * 2, h, 5); c.fill(); }
+    c.restore();
+  }
+
+  // ---------- Sıçrama yastığı ----------
+  function pad(c, b, gy, t) {
+    const sq = clamp(b.sq || 0, 0, .3) / .3, h = 15 - 8 * sq;
+    c.save(); c.translate(b.x, gy);
+    c.beginPath(); c.ellipse(0, 1, 24, 4.4, 0, 0, TAU); fillc(c, 'rgba(20,40,10,.3)');
+    c.beginPath(); rr(c, -19, -4, 38, 5, 2); fillc(c, '#4a545b'); strk(c, '#14181b', 1.6);
+    c.beginPath(); for (let i = 0; i <= 6; i++) { const y = -4 - h * i / 6, x = (i % 2 ? 11 : -11); i ? c.lineTo(x, y) : c.moveTo(0, -4); c.lineTo(x, y); } strk(c, '#14181b', 5); 
+    c.beginPath(); for (let i = 0; i <= 6; i++) { const y = -4 - h * i / 6, x = (i % 2 ? 11 : -11); c.lineTo(x, y); } strk(c, '#c3cbd2', 2.6);
+    c.beginPath(); rr(c, -22, -4 - h - 5, 44, 6, 3); fillc(c, lg(c, 0, -4 - h - 5, 0, -4 - h + 1, '#7fe05a', '#3a9b22')); strk(c, '#1c4a0e', 1.8);
+    c.fillStyle = 'rgba(255,255,255,.8)'; for (let i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(i * 12 - 3, -4 - h - 1); c.lineTo(i * 12, -4 - h - 4); c.lineTo(i * 12 + 3, -4 - h - 1); c.closePath(); c.fill(); }
+    c.restore();
+  }
+  // ---------- Kara mayını ----------
+  function mine(c, b, gy, t) {
+    c.save(); c.translate(b.x, gy);
+    c.beginPath(); c.ellipse(0, 1, 15, 3.4, 0, 0, TAU); fillc(c, 'rgba(20,40,10,.3)');
+    c.beginPath(); c.moveTo(-13, 0); c.quadraticCurveTo(-12, -9, 0, -9.5); c.quadraticCurveTo(12, -9, 13, 0); c.closePath(); fillc(c, lg(c, 0, -9, 0, 0, '#6b7480', '#2c3237')); strk(c, '#14181b', 1.8);
+    for (const x of [-7, 7]) { c.beginPath(); c.moveTo(x - 2, -8); c.lineTo(x, -13); c.lineTo(x + 2, -8); fillc(c, '#aab4ba'); strk(c, '#14181b', 1); }
+    c.beginPath(); c.arc(0, -8.5, 2.6, 0, TAU); fillc(c, Math.sin(t * 6 + b.x) > .2 ? '#ff4d3a' : '#5a1a12'); c.restore();
+  }
+  // Bombacı zombinin göğsündeki dinamit yeleği (zombi çiziminin üstüne)
+  function vest(c, x, y, dir, t, urgent) {
+    c.save(); c.translate(x, y);
+    c.beginPath(); rr(c, -9, -34, 18, 17, 3); fillc(c, '#5a4a30'); strk(c, '#2a2014', 1.4);
+    for (const dx of [-5.4, 0, 5.4]) { c.beginPath(); rr(c, dx - 1.9, -32, 3.8, 12, 1.2); fillc(c, '#d83a2a'); strk(c, '#4a0f0a', .9); }
+    c.beginPath(); c.moveTo(0, -33); c.quadraticCurveTo(3 * dir, -40, 6 * dir, -39); strk(c, '#2a2014', 1.2);
+    if (Math.sin(t * (urgent ? 30 : 9)) > 0) { c.beginPath(); c.arc(6 * dir, -39.5, 2.2, 0, TAU); fillc(c, '#ffd23a'); }
     c.restore();
   }
 
@@ -92,8 +124,9 @@
   function bullet(c, b) {
     const L = .035;
     c.save(); c.lineCap = 'round';
-    c.beginPath(); c.moveTo(b.x - b.vx * L, b.y - b.vy * L); c.lineTo(b.x, b.y); c.strokeStyle = 'rgba(255,170,40,.55)'; c.lineWidth = 4.2; c.stroke();
-    c.strokeStyle = '#fff6c0'; c.lineWidth = 1.7; c.stroke(); c.restore();
+    if (b.acid) { c.beginPath(); c.arc(b.x, b.y, 4.6, 0, TAU); fillc(c, '#9cf04a'); strk(c, '#2f6a0b', 1.6); c.beginPath(); c.arc(b.x - 1.4, b.y - 1.4, 1.4, 0, TAU); fillc(c, '#e6ffb8'); c.restore(); return; }
+    c.beginPath(); c.moveTo(b.x - b.vx * L, b.y - b.vy * L); c.lineTo(b.x, b.y); c.strokeStyle = b.own ? 'rgba(90,210,255,.6)' : 'rgba(255,170,40,.55)'; c.lineWidth = 4.2; c.stroke();
+    c.strokeStyle = b.own ? '#e6fbff' : '#fff6c0'; c.lineWidth = 1.7; c.stroke(); c.restore();
   }
 
   // ---------- Tahta rampa: arazinin üstüne iskele + güverte çizer ----------
@@ -149,6 +182,7 @@
     if (!n.alive) { rubble(c, n, K); c.restore(); return; }
     // gövde
     c.beginPath(); rr(c, -w / 2, -h, w, h, 3); fillc(c, lg(c, 0, -h, 0, 0, K.wall[0], K.wall[1])); strk(c, K.trim, 2.6);
+    const hurt = n.hurt > 0;
     if (n.kind === 'hut') {
       c.strokeStyle = 'rgba(60,32,12,.55)'; c.lineWidth = 1.4; c.beginPath(); for (let x = -w / 2 + 14; x < w / 2; x += 14) { c.moveTo(x, -h + 4); c.lineTo(x, -3); } c.stroke();
       c.beginPath(); c.moveTo(-w / 2 + 6, -h + 8); c.lineTo(w / 2 - 6, -8); c.moveTo(w / 2 - 6, -h + 8); c.lineTo(-w / 2 + 6, -8); strk(c, 'rgba(60,32,12,.7)', 3);
@@ -164,6 +198,7 @@
       c.beginPath(); c.moveTo(-15, 0); c.lineTo(-15, -34); c.quadraticCurveTo(0, -56, 15, -34); c.lineTo(15, 0); c.closePath(); fillc(c, '#171533'); strk(c, K.trim, 2);
       c.beginPath(); c.moveTo(0, -h + 30); c.lineTo(0, -h + 12); c.moveTo(-6, -h + 22); c.lineTo(6, -h + 22); strk(c, K.trim, 3);
     }
+    if (hurt) { c.globalAlpha = .45; c.fillStyle = '#fff'; c.beginPath(); rr(c, -w / 2, -h, w, h, 3); c.fill(); c.globalAlpha = 1; }
     // çatı levhası
     c.beginPath(); rr(c, -w / 2 - 7, -h - 10, w + 14, 12, 3); fillc(c, K.roof); strk(c, K.trim, 2.4);
     const roofY = -h - 10, p = nestPivot(n), zx = p.x - dir * 18;
@@ -199,5 +234,5 @@
     for (let i = 0; i < 5; i++) { const q = hash(i * 3.7 + n.x * .01); c.beginPath(); c.arc(-w * .4 + q * w * .8, -3, 3 + q * 3, 0, TAU); fillc(c, 'rgba(25,20,18,.55)'); }
   }
 
-  g.Hazards = { chunk, ring, barrel, bullet, ramp, nest, nestPivot, kindOf, KIND };
+  g.Hazards = { chunk, ring, barrel, pad, mine, vest, bullet, ramp, nest, nestPivot, kindOf, KIND };
 })(typeof window !== 'undefined' ? window : globalThis);

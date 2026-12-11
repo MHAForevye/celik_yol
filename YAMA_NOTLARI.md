@@ -1,3 +1,49 @@
+# Çelik Yol — v12.0 yama notları (v10 + v11 + v12 birleşik, tek yama)
+
+Bu arşiv v10 ve v11'i de içerir; önceki yamaları ayrıca eklemene gerek yok.
+
+## v12'de yeni
+- **Zırh plakası (40 FN):** çok ağır, çok sağlam çerçeve (230 can).
+- **Tamir robotu (90 FN):** giderken en hasarlı bloğu yavaşça onarır, araç sağlığını bir miktar yeniler; birden fazlası daha hızlıdır.
+- **Tükürükçü zombi (2-2'den itibaren):** uzakta durup yay çizen asit atar; asit bloklara hasar verir.
+- **Sıçrama yastığı:** yeşil yaylı platform; üstünden geçince aracı havaya fırlatır (patlamaz, hiçbir şey ona zarar vermez).
+- **Ateş varili (turuncu):** patlayıp yangın alanı bırakır; zombileri hızla yakar, araca hasar verir.
+- **Sonuç ekranı:** etkisiz nişancı, takla ve patlama sayıları eklendi.
+- **Düzeltmeler:** yastık ve varil itişleri bu fiziğin düşük yerçekimine göre sınırlandı; sonuç ekranı yatay telefonda taşmaz (5 sütun).
+
+## v11'den
+Otomatik taret, bombacı zombi, zehirli varil, kara mayını, takla/atlayış bonusu.
+
+## v10'dan
+FN para birimi, parça parça fiziksel kırılma, makineli tüfekli nişancı yuvaları, patlayıcı variller, tahta rampalar.
+
+## Teknik
+`builder.js` (plate, repair, turret), `art.js` (yeni parçalar), `zombies.js`/`actors.js` (bombacı, tükürükçü), `hazards.js` (çizimler), `game.js` (tüm mantık), `levels.js` (bölüm başına hazards), `audio.js`, `physics.js` (rampalar). Service Worker önbelleği `celik-yol-v12-0`; yeni dosya: `js/hazards.js`.
+
+## Test
+`node --check` temiz. Başsız Chromium'da hayatta kalma, 1-2 ve 2-5 bölümleri taret + tamir robotu + plaka ile sürüldü; yuva yıkımı, patlamalar, gaz, yastık, mayın, rampa, sonuç ekranı görüldü; konsol hatası yok. Gerçek telefonda FPS/denge denenmedi.
+
+---
+
+# Çelik Yol — v11.0 yama notları
+
+## Yenilikler
+- **Otomatik taret (yeni parça, 70 FN):** aracına bağla; menzildeki zombileri, makineli tüfek nişancılarını (7 isabet) ve ileride duran varilleri kendiliğinden vurur. Hedefi önceden kestirir, namlusu döner, ateş ederken parlar. Varilleri 230+ px mesafeden patlatarak güvenli çıkış sağlar. Birden çok taret kullanılabilir.
+- **Bombacı zombi:** göğsünde yanıp sönen dinamit yeleği var; yaklaşınca kendini patlatır, vurulunca da patlar (diğer zombileri zincirleme öldürür). 1-5'ten itibaren görünür.
+- **Zehirli (yeşil) varil:** patlamaz, 6.5 sn'lik zehir bulutu bırakır: zombileri yavaş yavaş öldürür, araçta hasar yapıp yavaşlatır.
+- **Kara mayını:** 2-1'den itibaren yolda 2-3'lü sıralar; küçük ama sert patlar.
+- **Hava hileleri:** havada tam takla atınca +25 FN (her takla için), uzun atlayışlarda süreye göre bonus.
+- Nişancı yuvaları artık beyaz parlama ile hasar aldığını gösterir.
+
+## Teknik
+- `builder.js`: `turret` parçası ve istatistiği; `art.js`: taret çizimi (nişan açısı, namlu parlaması); `zombies.js`/`actors.js`: bombacı; `hazards.js`: zehirli varil, mayın, yelek; `game.js`: `updateTurrets`, `boomAt` (ortak patlama), gaz bulutları, sahipli mermiler, takla takibi; `levels.js`: bölüm başına `mines`.
+- Service Worker önbelleği `celik-yol-v11-0`.
+
+## Test
+`node --check` temiz. Başsız Chromium'da taretli araçla 2-2 bölümü sürüldü: taret ateşi, kombo, yuva yıkımı, bombacı patlaması, gaz bulutu, rampa ve mayın görüldü; konsol hatası yok. Gerçek cihazda FPS/denge denenmedi.
+
+---
+
 # Çelik Yol: Zombi Teslimat — v10.0 yama notları
 
 ## Yenilikler
