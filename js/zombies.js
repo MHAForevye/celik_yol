@@ -9,15 +9,16 @@
     bomber:      { name: 'Bombacı', speed: [74, 104], threshold: 120, damage: 2, scale: .98, color: '#d98a4f', hp: 1, bomber: 1 },
     spitter:     { name: 'Tükürükçü', speed: [38, 58], threshold: 150, damage: 3, scale: 1, color: '#9fd05a', hp: 1, spit: 1 },
     gravedigger: { name: 'Mezar bekçisi', speed: [28, 42], threshold: 310, damage: 11, scale: 1.72, color: '#7db760', hp: 3, boss: 1 },
+    shielded:    { name: 'Kalkanlı', speed: [30, 48], threshold: 175, damage: 5, scale: 1.06, color: '#8fa6b8', hp: 2, shield: 5 },
   };
-  Object.entries({ walker: 1.2, runner: .9, jumper: 1, bomber: 1, spitter: 1.1, fatty: 4.2, gravedigger: 7.5 }).forEach(([k, m]) => { TYPES[k].mass = m; });
+  Object.entries({ walker: 1.2, runner: .9, jumper: 1, bomber: 1, spitter: 1.1, fatty: 4.2, gravedigger: 7.5, shielded: 2.8 }).forEach(([k, m]) => { TYPES[k].mass = m; });
   const fract = n => n - Math.floor(n);
   const hash = n => fract(Math.sin(n * 127.1 + 311.7) * 43758.5453123);
   function create(x, seed, allowed = ['walker']) {
     const list = allowed.length ? allowed : ['walker'];
     const roll = hash(seed * 1.13 + x * .017), index = Math.min(list.length - 1, Math.floor(roll * list.length));
     const type = TYPES[list[index]] ? list[index] : 'walker', spec = TYPES[type], r = hash(seed + x * .031);
-    return { x, type, alive: 1, phase: hash(x + seed) * 6.28, spd: spec.speed[0] + r * (spec.speed[1] - spec.speed[0]), bite: 0, hp: spec.hp, hitCD: 0, jump: 0, jumpClock: 1.8 + hash(seed * 2 + x) * 2.2, big: type === 'fatty' || type === 'gravedigger' };
+    return { x, type, alive: 1, phase: hash(x + seed) * 6.28, spd: spec.speed[0] + r * (spec.speed[1] - spec.speed[0]), bite: 0, hp: spec.hp, hitCD: 0, jump: 0, sh: spec.shield || 0, jumpClock: 1.8 + hash(seed * 2 + x) * 2.2, big: type === 'fatty' || type === 'gravedigger' };
   }
   function update(z, dt) {
     const spec = TYPES[z.type] || TYPES.walker;

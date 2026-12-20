@@ -326,11 +326,21 @@
   const LAYERS = [['wheel', 'bigwheel'], ['wood', 'iron', 'shield', 'plate', 'spring'], ['engine', 'plane', 'jet', 'fan', 'rocket', 'spike', 'repair', 'turret'], ['cargo'], ['balloon', 'umbrella']];
   const LAYER_OF = {}; LAYERS.forEach((ids, i) => ids.forEach(id => LAYER_OF[id] = i));
 
+  // Kanal rozeti (v13): motor/roket/pervane üzerinde hangi kanala bağlı olduğunu gösterir; kanal basılıyken parlar.
+  function chBadge(c, ch, lit) {
+    const C = (g.Builder && g.Builder.CHANNELS[ch]) || { color: '#fff', ink: '#222', txt: '#222' };
+    c.save(); c.translate(8.6, -9);
+    if (lit) { circ(c, 0, 0, 8); fillc(c, 'rgba(255,255,255,.45)'); }
+    circ(c, 0, 0, 5.2); fillc(c, lit ? '#ffffff' : C.color); strk(c, C.ink, 1.3);
+    c.fillStyle = lit ? C.ink : C.txt; c.font = '900 7.4px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(ch), 0, .5);
+    c.restore();
+  }
   // Araç çizimi: oyun, garaj önizlemesi ve ana menü aynı fonksiyonu kullanır.
-  // st: { hp:{key:hp}, wr, t, gas, boosting, rocketBurn, rocketSpent, face, look, a }
+  // st: { hp:{key:hp}, wr, t, on:{key:bool}, rk:{key:{s}}, badges, press:[bool], face, look, a }
+  // (eski) st.gas / st.rocketBurn / st.rocketSpent: on/rk verilmezse tüm parçalar için kullanılır.
   function vehicle(c, model, st) {
     st = st || {};
-    const t = st.t || 0, hp = st.hp || null;
+    const t = st.t || 0, hp = st.hp || null, onMap = st.on || null, rkMap = st.rk || null;
     const blocks = model.blocks;
     for (let layer = 0; layer < LAYERS.length; layer++) {
       for (const b of blocks) {
@@ -338,14 +348,17 @@
         const cur = hp ? (hp[b.key] == null ? b.hp : hp[b.key]) : b.hp;
         if (cur <= 0) continue;
         const draw = PART[b.id]; if (!draw) continue;
-        const o = { t, hp: clamp(cur / b.hp, 0, 1), on: !!st.gas, wr: st.wr || 0, burn: st.rocketBurn > 0, spent: !!st.rocketSpent, face: st.face, look: st.look,
+        const rs = rkMap ? rkMap[b.key] : null;
+        const o = { t, hp: clamp(cur / b.hp, 0, 1), on: onMap ? !!onMap[b.key] : !!st.gas, wr: st.wr || 0, burn: rkMap ? !!(rs && rs.s === 1) : st.rocketBurn > 0, spent: rkMap ? !!(rs && rs.s === 2) : !!st.rocketSpent, face: st.face, look: st.look,
           hue: (b.r * 3 + b.c) | 0, counter: -(st.a || 0), aim: st.aim ? st.aim[b.key] : undefined, flash: !!(st.flash && st.flash[b.key] > 0) };
-        if (b.id === 'fan') o.on = true;
+        if (b.id === 'fan') o.on = b.ch ? (onMap ? !!onMap[b.key] : false) : true;
         c.save(); c.translate(b.x, b.y);
         // Hasarlı parça sallanır ve hafif eğilir (yalnızca gerçek sürüşte, tekerlekler hariç).
         const hpR = o.hp;
         if (hp && hpR < .5 && !b.spec.wheel) { const k = (.5 - hpR) / .5, ph = (b.r * 5 + b.c * 3) % 6.28; c.rotate(Math.sin(t * 22 + ph) * .035 * k + Math.sin(ph) * .09 * k); c.translate(0, k * 1.6); }
-        draw(c, o); c.restore();
+        draw(c, o);
+        if (st.badges && b.ch > 0) chBadge(c, b.ch, !!(st.press && st.press[b.ch]) || (b.id === 'rocket' && !!(rs && rs.s === 1)));
+        c.restore();
       }
     }
   }
@@ -366,5 +379,5 @@
   // Hücre içine (px ölçeğinde) tek parça çizimi — atölye ızgarası için.
   function drawPart(c, id, o) { const f = PART[id]; if (f) f(c, o || { t: 0, hp: 1, on: false, wr: 0, face: 'ok' }); }
 
-  g.Art = { PART, LAYERS, INK, FONT, TAU, clamp, lerp, hash, fract, rr, lg, circ, fillc, strk, line, nail, hexBolt, gear, star, vehicle, icon, drawPart, courierFace };
+  g.Art = { PART, LAYERS, INK, FONT, TAU, clamp, lerp, hash, fract, rr, lg, circ, fillc, strk, line, nail, hexBolt, gear, star, vehicle, icon, drawPart, courierFace, chBadge };
 })(typeof window !== 'undefined' ? window : globalThis);

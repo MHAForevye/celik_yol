@@ -48,6 +48,7 @@
     <symbol id="i-close" viewBox="0 0 32 32"><path d="M8 8l16 16M24 8L8 24" fill="none" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></symbol>
     <symbol id="i-download" viewBox="0 0 32 32"><path d="M16 4.5v16M9 14l7 7 7-7M6 27h20" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-warn" viewBox="0 0 32 32"><path fill-rule="evenodd" d="M16 3.6L30 28H2zM14.4 12.4h3.2l-.6 8.2h-2zm1.6 10a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.6z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chan" viewBox="0 0 32 32"><circle cx="7" cy="9" r="4.2"/><circle cx="25" cy="23" r="4.2"/><path d="M10.4 11.6L15 16h6.4" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M21.6 16v-6.2M18.5 12.9l3.1-3.1 3.1 3.1" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7" cy="23" r="2.4"/><circle cx="25" cy="9" r="2.4" opacity="0"/></symbol>
     <symbol id="i-skull" viewBox="0 0 32 32"><path fill-rule="evenodd" d="M16 3.5c-6.4 0-11 4.4-11 10.4 0 3.6 1.7 6 3.8 7.4V26h4.6v-2.4h1.2V26h2.8v-2.4h1.2V26h4.6v-4.7c2.1-1.4 3.8-3.8 3.8-7.4 0-6-4.6-10.4-11-10.4zM11.4 11.6a3 3 0 1 1 0 6 3 3 0 0 1 0-6zm9.2 0a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"/></symbol>
   </defs>
 </svg>
@@ -64,6 +65,7 @@
     <div class="meter bo" title="Nitro"><svg class="ic"><use href="#i-nitro"/></svg><i><b id="bo"></b></i></div>
   </div>
   <div class="hud-track" id="trackBox" aria-label="Teslimat yolu ilerlemesi"><i id="trk"></i><span id="trkCar"></span><svg class="ic flag"><use href="#i-flag"/></svg></div>
+  <div id="bossBar" class="bossbar hide" aria-live="polite"><div class="bb-name"><svg class="ic"><use href="#i-skull"/></svg><b id="bossName">BOSS</b></div><div class="bb-track"><div id="bossGhost" class="bb-ghost"></div><div id="bossFill" class="bb-fill"></div><span class="bb-tick" style="left:66%"></span><span class="bb-tick" style="left:33%"></span></div></div>
   <div class="hud-tr">
     <div class="pill count" title="Ezilen zombi"><span class="pill-ic"><svg class="ic"><use href="#i-zombie"/></svg></span><span id="am">0</span></div>
     <div class="pill small"><span id="di">0 m</span><span class="sep">·</span><span id="sp">0 km/s</span></div>
@@ -74,13 +76,14 @@
 
 <!-- Dokunmatik + klavye kontrolleri -->
 <div id="ctl" class="hide">
+  <div id="chStrip" class="chstrip hide" aria-label="Bağımsız motor ve roket kanalları"></div>
   <div class="L">
     <button class="b" data-k="tl" aria-label="Aracı geriye yatır"><svg class="ic"><use href="#i-tilt"/></svg></button>
     <button class="b" data-k="tr" aria-label="Aracı öne yatır"><svg class="ic flip"><use href="#i-tilt"/></svg></button>
   </div>
   <div class="R">
     <button class="b s" data-k="brake" aria-label="Fren"><svg class="ic"><use href="#i-brake"/></svg><em>Fren</em></button>
-    <button id="rocketBtn" class="b s rocket" data-k="rocket" aria-label="Tek kullanımlık roket" title="Tek kullanımlık roket"><svg class="ic"><use href="#i-rocket"/></svg><em>Roket</em></button>
+    <button id="rocketBtn" class="b s rocket" data-k="rocket" aria-label="Tek kullanımlık roket" title="Tek kullanımlık roket"><svg class="ic"><use href="#i-rocket"/></svg><em>Roket</em><i class="cnt"></i></button>
     <button class="b" data-k="boost" aria-label="Nitro"><svg class="ic"><use href="#i-nitro"/></svg><em>Nitro</em></button>
     <button class="b big" data-k="gas" aria-label="Gaz"><svg class="ic"><use href="#i-gas"/></svg><em>Gaz</em></button>
   </div>
@@ -101,8 +104,8 @@
   </div>
   <button id="install" class="btn sm blue hide"><svg class="ic"><use href="#i-download"/></svg>Uygulamayı yükle</button>
   <small id="rot" class="hint hide">↻ En iyi deneyim için telefonu yatay çevir</small>
-  <small class="hint keys">Klavye: ↑ gaz · ↓ fren · ←/→ denge · Shift nitro · R roket</small>
-  <div class="menu-links"><a href="privacy.html">Gizlilik Politikası</a><span>·</span><span>v12.0</span></div>
+  <small class="hint keys">Klavye: ↑ gaz · ↓ fren · ←/→ denge · Shift nitro · R roket · 1-6 kanallar</small>
+  <div class="menu-links"><a href="privacy.html">Gizlilik Politikası</a><span>·</span><span>v13.0</span></div>
 </div>
 <div id="levelSelect" class="scr hide"></div>
 <div id="build" class="scr hide"></div>
@@ -141,6 +144,9 @@
 <script src="js/actors.js"></script>
 <script src="js/hazards.js"></script>
 <script src="js/scenery.js"></script>
+<script src="js/weather.js"></script>
+<script src="js/bosses.js"></script>
+<script src="js/bossart.js"></script>
 <script src="js/game.js"></script>
 <script>if ("serviceWorker" in navigator && location.protocol !== "file:") addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
 </body>

@@ -234,5 +234,85 @@
     for (let i = 0; i < 5; i++) { const q = hash(i * 3.7 + n.x * .01); c.beginPath(); c.arc(-w * .4 + q * w * .8, -3, 3 + q * 3, 0, TAU); fillc(c, 'rgba(25,20,18,.55)'); }
   }
 
-  g.Hazards = { chunk, ring, barrel, pad, mine, vest, bullet, ramp, nest, nestPivot, kindOf, KIND };
+  // ======================= v13: yeni engeller =======================
+  const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; };
+  // ---------- Çivili bariyer: tekerleği patlatır ----------
+  function spikes(c, b, gy, t) {
+    const w = (b.w || 120) / 2, n = Math.max(6, Math.round(w / 8)), worn = clamp((b.worn || 0) / 4, 0, 1);
+    c.save(); c.translate(b.x, gy); c.rotate(b.ang || 0);
+    c.fillStyle = 'rgba(20,40,10,.28)'; c.beginPath(); c.ellipse(0, 2, w + 8, 4, 0, 0, TAU); c.fill();
+    c.beginPath(); rr(c, -w, -6, w * 2, 7, 2.4); fillc(c, lg(c, 0, -6, 0, 1, '#7a838b', '#2c3237')); strk(c, '#14181b', 1.7);
+    // uç tarafları: sarı-siyah uyarı bandı
+    for (const sx of [-1, 1]) { c.save(); c.beginPath(); rr(c, sx < 0 ? -w : w - 15, -6, 15, 7, 2); c.clip(); c.fillStyle = '#ffd23a'; c.fillRect(-w - 2, -7, w * 2 + 4, 9); c.fillStyle = '#2b2118'; for (let i = -2; i < 6; i++) { const x = (sx < 0 ? -w : w - 15) + i * 6; c.beginPath(); c.moveTo(x, 1); c.lineTo(x + 3, 1); c.lineTo(x + 8, -6); c.lineTo(x + 5, -6); c.closePath(); c.fill(); } c.restore(); }
+    for (let i = 0; i < n; i++) {
+      const x = -w + 14 + i * ((w * 2 - 28) / (n - 1)), bent = hash(i * 3.7 + b.x * .01) < worn, h = bent ? 8 : 15 + hash(i * 1.9) * 3, lean = bent ? 5 : 0;
+      c.beginPath(); c.moveTo(x - 3.4, -6); c.lineTo(x + lean, -6 - h); c.lineTo(x + 3.4, -6); c.closePath(); fillc(c, lg(c, x - 3, 0, x + 3, 0, '#f6f8f8', '#79838b')); strk(c, '#14181b', 1.1);
+      if (!bent) { c.beginPath(); c.arc(x, -6 - h + 1.2, 1.2, 0, TAU); fillc(c, '#d63a2a'); }
+    }
+    c.restore();
+  }
+  // ---------- Kaygan zemin: yağ lekesi / buz ----------
+  function slick(c, b, T, t) {
+    const w = b.w || 280, n = Math.ceil(w / 12), x0 = b.x - w / 2, top = [], bot = [];
+    for (let i = 0; i <= n; i++) {
+      const x = x0 + w * i / n, y = T(x), k = Math.sin(Math.PI * i / n), th = 2 + 4.4 * Math.pow(k, .55);
+      top.push([x, y - 5.2 - th * .35]); bot.push([x, y - 2.6 + th * .45]);
+    }
+    c.save(); c.beginPath(); top.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); for (let i = bot.length - 1; i >= 0; i--) c.lineTo(bot[i][0], bot[i][1]); c.closePath();
+    if (b.ice) {
+      c.fillStyle = lg(c, 0, top[n >> 1][1] - 3, 0, bot[n >> 1][1] + 3, 'rgba(230,248,255,.96)', 'rgba(120,200,240,.9)'); c.fill(); strk(c, 'rgba(255,255,255,.95)', 1.2);
+      c.fillStyle = '#ffffff'; for (let i = 1; i < 5; i++) { const x = x0 + w * (i / 5) + Math.sin(t * 1.3 + i * 2) * 5, y = T(x) - 7 - Math.abs(Math.sin(t * 2 + i)) * 2, r = 1.4 + (i % 2); c.globalAlpha = .55 + .4 * Math.sin(t * 5 + i * 1.7); c.beginPath(); c.moveTo(x - r * 1.8, y); c.lineTo(x, y - r); c.lineTo(x + r * 1.8, y); c.lineTo(x, y + r); c.closePath(); c.fill(); } c.globalAlpha = 1;
+    } else {
+      c.fillStyle = lg(c, 0, top[n >> 1][1] - 3, 0, bot[n >> 1][1] + 3, '#3a3f52', '#0b0d14'); c.fill(); strk(c, '#06070b', 1.2);
+      c.save(); c.clip(); c.globalAlpha = .55; for (let i = 0; i < 4; i++) { const hx = x0 + w * (.14 + i * .24), hue = (t * 70 + i * 90) % 360; c.fillStyle = 'hsl(' + hue + ',80%,62%)'; c.beginPath(); c.ellipse(hx, T(hx) - 4.4, w * .07, 1.6, 0, 0, TAU); c.fill(); } c.restore();
+      c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1.4; c.lineCap = 'round'; c.beginPath(); const hx = x0 + w * .3; c.moveTo(hx, T(hx) - 6.6); c.lineTo(hx + w * .16, T(hx + w * .16) - 6.8); c.stroke();
+    }
+    c.restore();
+  }
+  // ---------- Uyarı tabelası ----------
+  function sign(c, x, gy, kind, t) {
+    c.save(); c.translate(x, gy);
+    c.fillStyle = 'rgba(20,40,10,.25)'; c.beginPath(); c.ellipse(0, 1, 10, 3, 0, 0, TAU); c.fill();
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -44); strk(c, '#3a3f45', 3.6); c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -44); strk(c, '#aeb6bc', 1.8);
+    c.translate(0, -54); c.beginPath(); c.moveTo(0, -15); c.lineTo(16, 12); c.lineTo(-16, 12); c.closePath(); fillc(c, '#ffd23a'); strk(c, '#2b2118', 2.4);
+    c.beginPath(); c.moveTo(0, -10); c.lineTo(11, 8.4); c.lineTo(-11, 8.4); c.closePath(); strk(c, '#2b2118', 1);
+    c.strokeStyle = '#2b2118'; c.fillStyle = '#2b2118'; c.lineWidth = 2.2; c.lineCap = 'round';
+    if (kind === 'chasm') { c.beginPath(); c.moveTo(-8, 7); c.lineTo(-3, 7); c.lineTo(-3, 2); c.lineTo(1, 4); c.lineTo(2, 7.4); c.lineTo(8, 7.4); c.stroke(); c.beginPath(); c.moveTo(0, -5); c.lineTo(0, 1); c.stroke(); c.beginPath(); c.moveTo(-2.6, -1.4); c.lineTo(0, 1.2); c.lineTo(2.6, -1.4); c.stroke(); }
+    else if (kind === 'slick') { c.beginPath(); c.moveTo(-8, 7.4); c.quadraticCurveTo(-5, 2, -1, 4.6); c.quadraticCurveTo(3, 7.2, 6, 1.6); c.stroke(); c.beginPath(); c.arc(-5.4, 8.6, 1.4, 0, TAU); c.arc(5.4, 8.6, 1.4, 0, TAU); c.fill(); }
+    else if (kind === 'spikes') { c.beginPath(); for (let i = 0; i < 4; i++) { const px = -8 + i * 5.3; c.moveTo(px - 2, 8); c.lineTo(px + .6, 1); c.lineTo(px + 3, 8); } c.stroke(); }
+    else { c.fillRect(-1.3, -7, 2.6, 9); c.beginPath(); c.arc(0, 5.6, 1.7, 0, TAU); c.fill(); }
+    c.restore();
+  }
+  // ---------- Uçurum: boşluğu karanlıkla doldurur, dibinde lav parıltısı, kenar direkleri ----------
+  function chasm(c, q, T, baseT, th, t) {
+    const x0 = q.x - 12, x1 = q.x + q.w + q.edge + 12, step = 8, top = [], bot = []; let lowY = -1e9, hiY = 1e9;
+    for (let x = x0; x <= x1; x += step) { const yb = T(x), yt = Math.min(baseT(x), yb); top.push([x, yt]); bot.push([x, yb]); lowY = Math.max(lowY, yb); hiY = Math.min(hiY, yt); }
+    c.save(); c.beginPath(); top.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); for (let i = bot.length - 1; i >= 0; i--) c.lineTo(bot[i][0], bot[i][1]); c.closePath();
+    const gr = c.createLinearGradient(0, hiY, 0, lowY); gr.addColorStop(0, 'rgba(14,9,28,.62)'); gr.addColorStop(.45, 'rgba(8,5,18,.94)'); gr.addColorStop(1, 'rgba(4,2,10,.99)'); c.fillStyle = gr; c.fill();
+    c.clip();
+    const lg2 = c.createLinearGradient(0, lowY - 90, 0, lowY + 4); lg2.addColorStop(0, 'rgba(255,120,30,0)'); lg2.addColorStop(.7, 'rgba(255,110,30,.55)'); lg2.addColorStop(1, 'rgba(255,200,80,.95)'); c.fillStyle = lg2; c.fillRect(x0, lowY - 90, x1 - x0, 96);
+    for (let i = 0; i < 7; i++) { const bx = q.x + q.edge + hash(i * 3.3 + q.x * .01) * (q.w - q.edge), ph = (t * .6 + hash(i * 1.7)) % 1, by = lowY - 6 - ph * 70, r = 3 + hash(i) * 4 * (1 - ph); c.globalAlpha = (1 - ph) * .85; c.fillStyle = '#ffd36a'; c.beginPath(); c.arc(bx, by, r, 0, TAU); c.fill(); }
+    c.globalAlpha = 1; c.restore();
+    // kenar direkleri (kırmızı-beyaz)
+    for (const [px, py] of [[q.x - 10, T(q.x - 10)], [q.x + q.w + q.edge + 4, T(q.x + q.w + q.edge + 4)]]) {
+      c.save(); c.translate(px, py); c.beginPath(); rr(c, -3, -36, 6, 36, 2); fillc(c, '#f5f1e4'); strk(c, '#3a1410', 1.4);
+      c.save(); c.beginPath(); rr(c, -3, -36, 6, 36, 2); c.clip(); c.fillStyle = '#d63a2a'; for (let i = 0; i < 4; i++) c.fillRect(-4, -34 + i * 9, 8, 4.5); c.restore();
+      if (Math.sin(t * 6 + px) > 0) { c.beginPath(); c.arc(0, -40, 3.2, 0, TAU); fillc(c, '#ff4d3a'); c.beginPath(); c.arc(0, -40, 7, 0, TAU); fillc(c, 'rgba(255,80,60,.28)'); }
+      c.restore();
+    }
+  }
+  // ---------- Boss kapısı: arena çıkışını kapatan çelik bariyer ----------
+  function gate(c, x, gy, open, t, boss) {
+    const k = clamp(open || 0, 0, 1); if (k >= 1) return;
+    c.save(); c.translate(x, gy); c.globalAlpha = 1 - k * k; c.translate(0, -k * 120);
+    c.fillStyle = 'rgba(20,20,30,.3)'; c.beginPath(); c.ellipse(0, 2, 34, 5, 0, 0, TAU); c.fill();
+    for (const sx of [-1, 1]) { c.beginPath(); rr(c, sx * 22 - 8, -178, 16, 178, 3); fillc(c, lg(c, sx * 22 - 8, 0, sx * 22 + 8, 0, '#8a949c', '#3a4249', '#c3cbd1')); strk(c, '#14181b', 2); for (let y = -164; y < -10; y += 28) { c.beginPath(); c.arc(sx * 22, y, 2.6, 0, TAU); fillc(c, '#d9dfe3'); strk(c, '#14181b', 1); } }
+    for (let i = 0; i < 4; i++) { const y = -150 + i * 38; c.beginPath(); rr(c, -26, y, 52, 22, 3); fillc(c, lg(c, 0, y, 0, y + 22, '#69727a', '#2f363c')); strk(c, '#14181b', 1.8);
+      c.save(); c.beginPath(); rr(c, -26, y, 52, 22, 3); c.clip(); c.fillStyle = '#ffd23a'; for (let j = -3; j < 6; j++) { c.beginPath(); c.moveTo(-30 + j * 14, y + 22); c.lineTo(-23 + j * 14, y + 22); c.lineTo(-9 + j * 14, y); c.lineTo(-16 + j * 14, y); c.closePath(); c.globalAlpha = .55; c.fill(); } c.restore(); }
+    c.beginPath(); rr(c, -34, -208, 68, 28, 5); fillc(c, '#1b2024'); strk(c, '#e0a11b', 2.4);
+    c.fillStyle = '#ffd23a'; c.font = '900 14px ' + A.FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(boss || 'BOSS', 0, -194);
+    const lit = Math.sin(t * 7) > 0; for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * 22, -186, 5, 0, TAU); fillc(c, lit ? '#ff4d3a' : '#5a1a12'); strk(c, '#14181b', 1.2); if (lit) { c.beginPath(); c.arc(sx * 22, -186, 12, 0, TAU); fillc(c, 'rgba(255,80,60,.25)'); } }
+    c.restore();
+  }
+  g.Hazards = { chunk, ring, barrel, pad, mine, vest, bullet, ramp, nest, nestPivot, kindOf, KIND, spikes, slick, sign, chasm, gate, hexA };
 })(typeof window !== 'undefined' ? window : globalThis);

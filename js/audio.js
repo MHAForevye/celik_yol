@@ -52,7 +52,7 @@
   }
   function play(name) {
     if (!enabled) return;
-    const now = performance.now(), wait = name === 'impact' ? 90 : name === 'down' ? 85 : name === 'gun' ? 55 : name === 'crack' ? 60 : 170;
+    const now = performance.now(), wait = name === 'impact' ? 90 : name === 'down' ? 85 : name === 'gun' ? 55 : name === 'crack' ? 60 : name === 'chop' ? 120 : 170;
     if (cooldown[name] && now - cooldown[name] < wait) return;
     cooldown[name] = now; wake(); if (!ctx) return;
     switch (name) {
@@ -73,6 +73,11 @@
       case 'gun': noise(.05, .09, 2600); oscillator(210, .05, 'square', .035, -120); break;
       case 'crack': noise(.09, .13, 1500); oscillator(300, .07, 'triangle', .05, -140); break;
       case 'click': oscillator(420, .035, 'triangle', .035, 80); break;
+      case 'roar': noise(.9, .26, 520); oscillator(78, .85, 'sawtooth', .13, 46); oscillator(52, .9, 'square', .06, -14, .05); break;
+      case 'slam': noise(.55, .34, 280); oscillator(46, .5, 'sine', .22, -14); break;
+      case 'cannon': noise(.35, .3, 900); oscillator(96, .3, 'sawtooth', .14, -50); oscillator(180, .1, 'square', .05, -90); break;
+      case 'chop': noise(.06, .07, 700); break;
+      case 'bossdown': noise(1.1, .3, 420); oscillator(70, 1, 'sawtooth', .16, -42); oscillator(523, .16, 'triangle', .08, 0, .5); oscillator(659, .16, 'triangle', .08, 0, .66); oscillator(880, .3, 'triangle', .1, 0, .82); break;
     }
   }
   function updateEngine(rpm, speed, active, boosting) {

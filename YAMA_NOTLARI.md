@@ -1,6 +1,35 @@
-# Çelik Yol — v12.0 yama notları (v10 + v11 + v12 birleşik, tek yama)
+# Çelik Yol — v13.0 yama notları (v10 + v11 + v12 + v13 birleşik, tek yama)
 
-Bu arşiv v10 ve v11'i de içerir; önceki yamaları ayrıca eklemene gerek yok.
+Bu arşiv önceki yamaları da içerir; ayrıca eklemene gerek yok.
+
+## v13'te yeni
+
+### Bağımsız motor / roket kontrolü
+- **Kanallar:** `ANA` (Gaz / `R`) + 1-6. Atölyedeki **Kanal** aracı ve kanal çipleriyle motor, uçak/jet motoru, pervane ve roketlere atanır. Parça yerleştirirken seçili kanal otomatik atanır; aynı parçaya başka kanalla dokunmak kanalı değiştirir.
+- **Motorlar:** her motor yalnızca kendi kanalı basılıyken güç verir (basılı tut). Yakıt, çalışan motor payına göre azalır (tek küçük motor ≈ %67-70 yakıt, hepsi = eskisi gibi). ANA kanalda motor yoksa atölye uyarır.
+- **Roketler:** artık her roket ayrı aygıt: kendi konumundan 1,0 sn itki verir (≈1300 kuvvet), torku aracı döndürür, ayrı ayrı tükenir. Her basış kanaldaki *sıradaki tek* roketi ateşler; düğmede kalan sayısı görünür. Parçalanan kullanılmamış roket patlar.
+- **Pervane:** ANA kanalda eskisi gibi sürekli çalışır; kanallıysa düğmeyle açılır.
+- Kısa dokunuşlar mandallanır (aynı karede basıp bırakma kaçmaz). Kayıt: `zy.chans[bölümId]` (eski kayıtlar etkilenmez).
+
+### Yeni engeller ve hava
+- **Uçurum:** `level.chasm = { from, every, w:[min,max], depth }`. Önünde yumuşak kalkış dudağı, tabela ve uyarı vardır. Gereken hız yaklaşık `genişlik/2 − 100` px/s (hafif araçta ölçüldü; ağır araçlar daha uzun süzülür). Düşünce "Uçuruma düştün". Boss arenalarında uçurum olmaz (`level.noChasm`).
+- **Çivili bariyer** (`hazards.spikes`): tekerleği patlatır (can ≈ %62). **Kaygan zemin** (`hazards.slicks`): yağ lekesi / buz; yalnızca üstündeki tekerlekler tutuşunu kaybeder.
+- **Hava olayları** (`level.weather`: `rain`, `storm`, `fog`, `night`, `snow`; `+` ile birleşir): yağmur/fırtına/kar tutuşu düşürür, sis ilerisini gizler, gecede far konisi görüş sağlar.
+- **Kalkanlı zombi:** ilk çarpma/5 mermi kalkanı kırar, sonra normal ezilir.
+
+### Boss'lar
+Her boss `level.boss = { type, at, arena }`: araç `at × goalX` konumuna gelince arena kapanır (kapı), normal engeller temizlenir, boss başlar; boss ölünce kapı açılır, ödül FN + onarım/yakıt/nitro kasaları düşer.
+- **iri zombi** (Kasap, Dev Mezarcı, Zombi Kral, Yeti, Buz Kralı): kürek/satır savurma, atılış, yer vurma (zıplayarak kaçılan şok dalgası), taş/kartopu atma, sürü çağırma, ateş/buz nefesi (kral aşama 3). Kral ve Buz Kralı 3 aşamalıdır.
+- **Zırhlı otobüs** (kovalamaca): kaçarken arkadan makineli tüfek, varil/mayın bırakır; arka kapı zayıf noktadır.
+- **Zombi tankı** (kuşatma): düşeceği yeri kırmızı halkayla gösteren top, mayın döşer — mayını vurmak tanka hasar verir.
+- **Helikopter** (hava): makineli tüfek, bomba, alçalma hücumu; canı azalınca kamikaze dalışı.
+- Hasar kaynakları: çarpma (hız + kütle + kazık), taret, patlama; geri tepme kütleye göre hesaplanır (bu fizikte ağır araçlar süzülür).
+
+### Dünya 4
+`Scenery` buz teması; bölümler 4-1 … 4-5. Bölüm seçimi artık dünya sayısını `Levels.WORLD_NAMES`'ten okur.
+
+### Teknik / temizlik
+Yeni: `js/weather.js`, `js/bosses.js`, `js/bossart.js`. Service Worker önbelleği `celik-yol-v13-0`. Kullanılmayan `js/fx.js` ve `js/three.min.js` (hiçbir yerden yüklenmiyordu, ≈630 KB) pakete alınmadı.
 
 ## v12'de yeni
 - **Zırh plakası (40 FN):** çok ağır, çok sağlam çerçeve (230 can).

@@ -22,8 +22,14 @@
       grass: { hi: '#a3f0aa', mid: '#5fcb8e', dark: '#2f8f65', edge: '#1c5a47' },
       rock: ['#6050b0', '#4a3d93', '#392f78', '#282059'], rockInk: '#191340', rockHi: 'rgba(190,170,255,.3)', deep: '#1b1544', fog: 'rgba(160,140,240,.0)',
     },
+    ice: {
+      id: 'ice', name: 'DONMUŞ GEÇİT',
+      sky: ['#3f78cc', '#9fd0f2', '#eef9ff'], far: '#cfe5f4', mid: '#a6cde6', near: '#8dbdd9', tree: '#2f6e63', tree2: '#245a52', cloud: '#ffffff', cloudShade: '#bcdaee',
+      grass: { hi: '#ffffff', mid: '#e6f4fb', dark: '#aed2e7', edge: '#6f9fc0' },
+      rock: ['#7fb6d8', '#5f9cc4', '#4a84ad', '#376a92'], rockInk: '#1d4262', rockHi: 'rgba(235,250,255,.5)', deep: '#10304a', fog: 'rgba(255,255,255,0)',
+    },
   };
-  const themeForWorld = w => w === 2 ? 'city' : w === 3 ? 'grave' : 'jungle';
+  const themeForWorld = w => w === 2 ? 'city' : w === 3 ? 'grave' : w === 4 ? 'ice' : 'jungle';
 
   // ---- genel çizimler ----
   function cloud(c, x, y, s, col, shade) {
@@ -149,6 +155,38 @@
     for (let i = 0; i < 3; i++) { const y = H * (.78 + i * .08), x = (((t * (6 + i * 3) + i * 300) % (W + 600)) - 300); const gr = c.createLinearGradient(0, y - 30, 0, y + 30); gr.addColorStop(0, 'rgba(180,160,255,0)'); gr.addColorStop(.5, 'rgba(180,160,255,.16)'); gr.addColorStop(1, 'rgba(180,160,255,0)'); c.fillStyle = gr; c.fillRect(x - 300, y - 30, W + 600, 60); }
   }
 
+  // ---- Buz ----
+  function peaks(c, W, H, off, base, pitch, hMin, hMax, col, shade, cap, seed, u) {
+    const i0 = Math.floor(off / pitch) - 1, n = Math.ceil(W / pitch) + 3;
+    for (let k = 0; k < n; k++) {
+      const i = i0 + k, r1 = hash(i * 3.7 + seed), r2 = hash(i * 5.3 + seed + 9), r3 = hash(i * 7.1 + seed + 3);
+      const w = pitch * (1.05 + r1 * .5), h = hMin + (hMax - hMin) * r2, x = i * pitch - off + pitch * r3 * .5, y = base - h;
+      c.beginPath(); c.moveTo(x - w / 2, base + 40); c.lineTo(x - w * .08, y + h * .08); c.lineTo(x, y); c.lineTo(x + w * .14, y + h * .12); c.lineTo(x + w / 2, base + 40); c.closePath(); fillc(c, col);
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x + w * .14, y + h * .12); c.lineTo(x + w / 2, base + 40); c.lineTo(x + w * .06, base + 40); c.lineTo(x + w * .02, y + h * .5); c.closePath(); fillc(c, shade);
+      const ch = h * .36; c.beginPath(); c.moveTo(x, y); c.lineTo(x - w * .1, y + ch * .9); c.lineTo(x - w * .04, y + ch * .72); c.lineTo(x - w * .015, y + ch); c.lineTo(x + w * .035, y + ch * .74); c.lineTo(x + w * .075, y + ch * .98); c.lineTo(x + w * .14, y + h * .12); c.closePath(); fillc(c, cap);
+    }
+  }
+  function pine(c, x, y, h, col, snow) {
+    c.beginPath(); c.rect(x - h * .05, y - h * .16, h * .1, h * .18); fillc(c, '#4a3524');
+    for (let k = 0; k < 3; k++) {
+      const ty = y - h * (.12 + k * .27), w = h * (.36 - k * .07), th2 = h * .36;
+      c.beginPath(); c.moveTo(x, ty - th2); c.lineTo(x + w, ty); c.lineTo(x - w, ty); c.closePath(); fillc(c, col);
+      c.beginPath(); c.moveTo(x, ty - th2); c.lineTo(x + w * .52, ty - th2 * .44); c.lineTo(x + w * .2, ty - th2 * .52); c.lineTo(x, ty - th2 * .38); c.lineTo(x - w * .24, ty - th2 * .5); c.lineTo(x - w * .52, ty - th2 * .44); c.closePath(); fillc(c, snow);
+    }
+  }
+  function backIce(c, th, v) {
+    const { W, H, off, t, u } = v;
+    for (let i = 0; i < 3; i++) cloud(c, (((i * .4 + t * .005) % 1.3) - .15) * W - off * .02, H * (.1 + i * .09), H * (.08 + i * .02), th.cloud, th.cloudShade);
+    peaks(c, W, H, off * .08, H * .5, 300 * u, 120 * u, 250 * u, '#bcd8ec', '#93b9d4', '#ffffff', 1.7, u);
+    peaks(c, W, H, off * .16, H * .56, 230 * u, 90 * u, 190 * u, '#8fbcd9', '#6b9cc0', '#f2faff', 6.3, u);
+    const a2 = [[H * .03, .006, 1], [H * .012, .018, 3]], b2 = H * .62;
+    hills(c, W, H, off * .3, b2, a2, '#dbedf8');
+    const o2 = off * .3, p2 = 170 * u;
+    for (let i = Math.floor(o2 / p2) - 1; i * p2 - o2 < W + 60; i++) { if (hash(i * 4.4) < .3) continue; const x = i * p2 - o2 + hash(i) * 60, y = hillY(x + o2, b2, a2); pine(c, x, y + 6, (60 + hash(i * 3) * 50) * u, th.tree, '#ffffff'); }
+    const a3 = [[H * .035, .007, 2], [H * .014, .02, 4]], b3 = H * .68;
+    hills(c, W, H, off * .46, b3, a3, '#f1f8fd');
+  }
+
   // ---- Gökyüzü + katmanlar ----
   // Gökyüzü gradyanı, güneş/ay ışıması ve ışınlar hareket etmez: bir kez çizilip tek drawImage ile basılır.
   let skyCache = null;
@@ -165,6 +203,17 @@
       const sx = W * .72, sy = H * .56, sr = H * .13;
       const gr = c.createRadialGradient(sx, sy, sr * .4, sx, sy, sr * 3.2); gr.addColorStop(0, 'rgba(255,240,160,.85)'); gr.addColorStop(1, 'rgba(255,200,140,0)'); c.fillStyle = gr; c.fillRect(0, 0, W, H);
       circ(c, sx, sy, sr); fillc(c, '#fff0a0');
+    } else if (th.id === 'ice') {
+      const sx = W * .78, sy = H * .3, sr = H * .07;
+      const gr = c.createRadialGradient(sx, sy, sr * .4, sx, sy, sr * 5); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, W, H);
+      circ(c, sx, sy, sr); fillc(c, '#ffffff');
+      // kutup ışığı (aurora) bantları
+      c.save(); c.globalAlpha = .26;
+      for (const [y0, col, amp] of [[.16, '#6dffc6', .05], [.24, '#9d8cff', .04], [.31, '#6dd6ff', .035]]) {
+        const gr2 = c.createLinearGradient(0, H * (y0 - .1), 0, H * (y0 + .1)); gr2.addColorStop(0, 'rgba(255,255,255,0)'); gr2.addColorStop(.5, col); gr2.addColorStop(1, 'rgba(255,255,255,0)');
+        c.beginPath(); c.moveTo(0, H * y0); for (let x = 0; x <= W; x += 24) c.lineTo(x, H * y0 + Math.sin(x * .006 + y0 * 9) * H * amp); for (let x = W; x >= 0; x -= 24) c.lineTo(x, H * (y0 + .12) + Math.sin(x * .005 + y0 * 7) * H * amp * .8); c.closePath(); c.fillStyle = gr2; c.fill();
+      }
+      c.restore();
     } else {
       const mx = W * .74, my = H * .24, mr = H * .15;
       const gr = c.createRadialGradient(mx, my, mr * .6, mx, my, mr * 3.6); gr.addColorStop(0, 'rgba(255,245,190,.5)'); gr.addColorStop(1, 'rgba(255,245,190,0)'); c.fillStyle = gr; c.fillRect(0, 0, W, H);
@@ -186,6 +235,7 @@
       for (let i = 0; i < 5; i++) cloud(c, (((i * .27 + t * (.004 + i * .0008)) % 1.4) - .2) * W - v.off * (.02 + i * .004), H * (.1 + (i % 3) * .1), H * (.07 + (i % 2) * .03), th.cloud, th.cloudShade);
       backJungle(c, th, v);
     } else if (th.id === 'city') backCity(c, th, v);
+    else if (th.id === 'ice') backIce(c, th, v);
     else backGrave(c, th, v);
   }
   function drawForeground(c, th, v) { if (th.id === 'jungle') foreJungle(c, th, v); else if (th.id === 'grave') foreGrave(c, th, v); }
@@ -238,8 +288,9 @@
       const x = i * gp + hash(i * 1.7) * 30, y = T(x) - 2, h = 6 + hash(i * 3.3) * 6, lean = (hash(i * 5.1) - .5) * 5;
       c.beginPath(); c.moveTo(x - 3, y + 2); c.lineTo(x - 2 + lean, y - h); c.lineTo(x, y + 1); c.lineTo(x + 2 + lean * 1.4, y - h * 1.15); c.lineTo(x + 3.4, y + 2); c.closePath(); fillc(c, th.grass.mid); strk(c, th.grass.dark, 1);
       const fr = hash(i * 9.7);
-      if (fr > .86) { const fx = x + 10, fy = T(fx) - 2; A.line(c, fx, fy + 1, fx, fy - 9, th.grass.dark, 1.4); circ(c, fx, fy - 10, 2.8); fillc(c, th.id === 'grave' ? '#ffd6ff' : th.id === 'city' ? '#fff3c0' : '#ffffff'); circ(c, fx, fy - 10, 1.2); fillc(c, '#ffc928'); }
-      else if (fr < .08) { const fx = x + 12, fy = T(fx) - 2; c.beginPath(); c.arc(fx, fy, 5, Math.PI, 0); c.closePath(); fillc(c, '#ff5a4a'); strk(c, '#7a1410', 1); circ(c, fx - 1.6, fy - 2.4, .9); fillc(c, '#fff'); }
+      if (th.id === 'ice') { if (fr > .84) { const fx = x + 10, fy = T(fx) - 3, hh = 7 + hash(i * 2.1) * 8; c.beginPath(); c.moveTo(fx - 3.4, fy + 1); c.lineTo(fx - 1, fy - hh); c.lineTo(fx + 1.2, fy - hh * .55); c.lineTo(fx + 3.6, fy - hh * .8); c.lineTo(fx + 4, fy + 1); c.closePath(); fillc(c, lg(c, fx - 3, fy - hh, fx + 4, fy, '#effcff', '#69b9e0')); strk(c, '#2a6a8a', 1); } }
+      else if (fr > .86) { const fx = x + 10, fy = T(fx) - 2; A.line(c, fx, fy + 1, fx, fy - 9, th.grass.dark, 1.4); circ(c, fx, fy - 10, 2.8); fillc(c, th.id === 'grave' ? '#ffd6ff' : th.id === 'city' ? '#fff3c0' : '#ffffff'); circ(c, fx, fy - 10, 1.2); fillc(c, '#ffc928'); }
+      else if (fr < .08 && th.id !== 'ice') { const fx = x + 12, fy = T(fx) - 2; c.beginPath(); c.arc(fx, fy, 5, Math.PI, 0); c.closePath(); fillc(c, '#ff5a4a'); strk(c, '#7a1410', 1); circ(c, fx - 1.6, fy - 2.4, .9); fillc(c, '#fff'); }
     }
   }
 

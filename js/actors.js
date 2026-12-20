@@ -12,6 +12,7 @@
     jumper:      { skin: ['#8f9f8a', '#4e5d4d'], shirt: ['#494252', '#26212d'], pants: '#2c2933', shoe: '#1b1b1b' },
     fatty:       { skin: ['#99996f', '#59593a'], shirt: ['#7c6d46', '#473c22'], pants: '#343b46', shoe: '#1f1711' },
     gravedigger: { skin: ['#7f8c76', '#414c3c'], shirt: ['#51402f', '#2a2017'], pants: '#2e2821', shoe: '#14100c' },
+    shielded:    { skin: ['#8f9a86', '#4d5848'], shirt: ['#3d5a78', '#1b2c3d'], pants: '#222a35', shoe: '#101418' },
   };
   function limb(c, pts, w, col, ink) {
     c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
@@ -100,6 +101,7 @@
     if (type === 'walker' && variant === 2) { c.beginPath(); rr(c, -7, -headR - 1.2, 17, 4.6, 2); fillc(c, '#e8e1c8'); strk(c, ink, 1); c.strokeStyle = '#c9bf9a'; c.lineWidth = .9; c.beginPath(); c.moveTo(-3, -headR - 1); c.lineTo(-3, -headR + 3.2); c.moveTo(3, -headR - 1); c.lineTo(3, -headR + 3.2); c.stroke(); }
     if (run) { c.beginPath(); c.moveTo(-headR - 1, -headR * .52); c.lineTo(headR + 1, -headR * .5); strk(c, '#7a1410', 5.2); c.beginPath(); c.moveTo(-headR - 1, -headR * .52); c.lineTo(headR + 1, -headR * .5); strk(c, '#ee3b33', 3.4); c.beginPath(); c.moveTo(-headR - 1, -headR * .5); c.lineTo(-headR - 7, -headR * .1 + Math.sin(ph * 2) * 2); c.lineTo(-headR - 5, -headR * .9); strk(c, '#ee3b33', 2); }
     if (fat) { c.beginPath(); c.moveTo(-headR - .4, -headR * .38); c.quadraticCurveTo(0, -headR * 1.95, headR + .4, -headR * .38); c.lineTo(headR + 2, -headR * .22); c.lineTo(-headR - 2, -headR * .22); c.closePath(); fillc(c, lg(c, -headR, -headR * 1.6, headR, -headR * .2, '#f4f6f6', '#8a929a')); strk(c, INK.steel, 1.5); c.beginPath(); rr(c, -2.4, -headR * 1.9, 5.2, 3, 1.2); fillc(c, '#6b727a'); strk(c, INK.steel, 1); }
+    if (type === 'shielded') { c.beginPath(); c.moveTo(-headR - 1, -headR * .1); c.quadraticCurveTo(-headR - 1, -headR * 1.75, 2, -headR * 1.8); c.quadraticCurveTo(headR + 2, -headR * 1.7, headR + 2.4, -headR * .1); c.closePath(); fillc(c, lg(c, 0, -headR * 1.8, 0, 0, '#5d7da0', '#22364b')); strk(c, ink, 1.5); c.beginPath(); rr(c, 1.5, -headR * .72, headR + 1.4, 4.2, 1.8); fillc(c, 'rgba(160,220,255,.7)'); strk(c, ink, 1); }
     if (boss) { c.beginPath(); c.moveTo(-headR - .8, -headR * .3); c.quadraticCurveTo(0, -headR * 2, headR + .8, -headR * .3); c.lineTo(headR + 3, -headR * .12); c.lineTo(-headR - 3, -headR * .12); c.closePath(); fillc(c, lg(c, 0, -headR * 1.8, 0, 0, '#ffe45a', '#e0a010')); strk(c, '#6b4605', 1.5); c.beginPath(); rr(c, 3.4, -headR * 1.3, 6, 4.6, 1.6); fillc(c, '#fff7c2'); strk(c, '#6b4605', 1); c.save(); c.globalAlpha = .32 + .1 * Math.sin((o.t || 0) * 6); c.beginPath(); c.moveTo(9, -headR * 1.1); c.lineTo(30, -headR * 1.8); c.lineTo(30, -headR * .3); c.closePath(); fillc(c, '#fff7b0'); c.restore(); }
     c.restore();
 
@@ -108,6 +110,15 @@
     limb(c, [[5, shY + 1], [dead ? 12 : 16, dead ? -47 : shY + 1 + Math.sin(ph * 2) * 1.4], [dead ? 15 : 26, dead ? -56 : handY - 1]], 4.6, skin[0], ink);
     circ(c, dead ? 15 : 26.4, dead ? -57 : handY - 1, 3.5); fillc(c, skin[0]); strk(c, ink, 1.2);
     if (!dead) { c.beginPath(); c.moveTo(5, shY - 1.2); c.lineTo(sx + 6, shY - 1); c.lineTo(sx + 6, shY + 4.6); c.lineTo(5, shY + 4.2); c.closePath(); fillc(c, S.shirt[0]); strk(c, ink, 1.1); }
+    if (type === 'shielded' && !dead && (z.sh || 0) > 0) { // çevik kuvvet kalkanı
+      const dmg = Math.max(0, Math.min(4, 5 - z.sh));
+      c.save(); c.translate(29, -27); c.beginPath(); rr(c, -6.8, -24, 13.6, 42, 5.4); fillc(c, lg(c, -6, 0, 7, 0, '#c1d3e2', '#566b80', '#eaf3fa')); strk(c, INK.steel, 1.8);
+      c.beginPath(); rr(c, -3.4, -18, 6.8, 8, 2.4); fillc(c, 'rgba(24,52,84,.82)'); strk(c, INK.steel, 1);
+      c.fillStyle = '#ffd23a'; for (let i = 0; i < 2; i++) c.fillRect(-5.6, 2 + i * 6.4, 11.2, 3);
+      for (const py of [-21, 14]) { circ(c, 0, py, 1.3); fillc(c, '#eef3f6'); }
+      if (dmg > 0) { c.strokeStyle = 'rgba(16,26,38,.85)'; c.lineWidth = 1.1; c.lineCap = 'round'; c.beginPath(); c.moveTo(-5, -4); c.lineTo(-1, 0); c.lineTo(-3, 6); if (dmg > 1) { c.moveTo(4, -14); c.lineTo(1, -8); c.lineTo(5, -3); } if (dmg > 2) { c.moveTo(-4, 11); c.lineTo(1, 8); c.lineTo(5, 13); } c.stroke(); }
+      c.restore();
+    }
     if (boss) { // omuzdaki kürek
       c.save(); c.translate(-6, shY - 2); c.rotate(-.42); limb(c, [[-4, 22], [8, -30]], 3.2, '#9a6a38', INK.wood);
       c.beginPath(); rr(c, 2, -46, 11, 17, 3); fillc(c, lg(c, 2, -46, 13, -29, '#f1f3f4', '#7a828a')); strk(c, INK.steel, 1.5); c.restore();
