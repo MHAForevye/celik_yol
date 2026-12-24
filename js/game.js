@@ -128,7 +128,7 @@
     };
     zombies = []; debris = []; fx = []; pickups = []; chunks = []; barrels = []; nests = []; bullets = []; gas = []; sndClock = 0; nestKills = 0; flipTotal = 0; boomCount = 0; nextPad = (activeLevel?.zombies?.safeStart || 620) + 1900; nextMine = (activeLevel?.zombies?.safeStart || 620) + 2400;
     nextBarrel = (activeLevel?.zombies?.safeStart || 620) + 420; nextNest = (activeLevel?.zombies?.safeStart || 620) + 1500;
-    nextSpike = (activeLevel?.zombies?.safeStart || 620) + 2700; nextSlick = (activeLevel?.zombies?.safeStart || 620) + 1800; car.slickN = 0; car.fell = 0; chasmWarned.clear(); boss = null; bossDone = false; arena = null; waves = []; car.bossCD = 0; car.bossRamCD = 0; car.gateCD = 0; car.freezeT = 0;
+    nextSpike = (activeLevel?.zombies?.safeStart || 620) + 2700; nextSlick = (activeLevel?.zombies?.safeStart || 620) + 1800; car.slickN = 0; car.fell = 0; car.stall = 0; chasmWarned.clear(); boss = null; bossDone = false; arena = null; waves = []; car.bossCD = 0; car.bossRamCD = 0; car.gateCD = 0; car.freezeT = 0;
     { const bb = $('bossBar'); if (bb) bb.classList.add('hide'); }
     cam = { x: car.x - 150, y: car.y - 250, shake: 0 };
     delivered = 0; nextEnemy = activeLevel?.zombies?.safeStart || 620; nextPickup = 1200; nextHorde = 3600; hitStop = 0; kills = 0; dist = 0; runStarted = 0; idle = 0; crashT = 0; landingCD = 0;
@@ -669,8 +669,14 @@
       const fxx = Math.max(...car.model.blocks.map(b => b.x)) + 18, lim = arena.gx - 22;
       if (car.x + fxx > lim) {
         car.x = lim - fxx;
+        const height = T(car.x) - (car.y + car.model.bottom);
+        if (height > 45 && !(car.stall > 0) && !car.crash) {
+          car.stall = 1.6; car.vx = -150; car.vy = Math.max(car.vy, 60); car.w -= .35;
+          popup(car.x - 40, car.y - 60, 'KAPIYA TAKILDIN! DÜŞÜYORSUN', '#ffb27a', 18);
+          cam.shake = Math.max(cam.shake || 0, 6); stars(arena.gx, car.y, 5, 200); if (window.AudioFX) AudioFX.play('metalbreak');
+        }
         if (car.vx > 90 && car.gateCD <= 0) { car.gateCD = .5; damageCar(Math.min(7, car.vx * .014), 'impact', car.x + 24); cam.shake = Math.max(cam.shake || 0, 5); stars(arena.gx, T(arena.gx) - 60, 4, 200); if (window.AudioFX) AudioFX.play('metalbreak'); }
-        car.vx = Math.min(car.vx, 0) * .2;
+        car.vx = Math.min(car.vx, car.stall > 0 ? -60 : 0);
       }
     }
     if (arena.open > 0 && arena.open < 1) arena.open = Math.min(1, arena.open + dt * .7);
@@ -703,8 +709,47 @@
       }
     }
   }
+  // ---- v14: elle sökme. Araçta bir parçaya dokun/tıkla: balon patlar, diğerleri sökülür. ----
+  const HANDS = new Set(['balloon', 'umbrella', 'rocket', 'fan', 'plane', 'jet', 'engine', 'spike', 'spring', 'plate', 'turret', 'repair']);
+  // Sökülünce kargo düşecek ya da araç hareketsiz kalacaksa izin verilmez.
+  function safeToRemove(blk) {
+    const grid = Builder.clone(car.model.grid); grid[blk.r][blk.c] = null;
+    const main = Builder.connectedComponents(grid).sort((a, b) => Builder.groupScore(b) - Builder.groupScore(a))[0] || [];
+    if (!main.some(q => q.id === 'cargo')) return 'KARGO DÜŞER!';
+    const only = grid.map((row, r) => row.map((id, c) => main.some(q => q.r === r && q.c === c) ? id : null));
+    return Builder.canMove(Builder.compile(only, { cols: car.model.cols, rows: car.model.rows }).stats) ? '' : 'ARAÇ HAREKETSİZ KALIR!';
+  }
+  function handRemove(blk) {
+    const w = blockWorld(blk);
+    if (!HANDS.has(blk.id)) { popup(w.x, w.y - 30, 'BU PARÇA SÖKÜLEMEZ', '#ffd9a0', 14); return false; }
+    const why = safeToRemove(blk);
+    if (why) { popup(w.x, w.y - 30, why, '#ffb0a0', 16); return false; }
+    breakBlock(blk.key, true); vibrate(20);
+    return true;
+  }
+  function popBalloon() {
+    const list = car.model.blocks.filter(b => b.id === 'balloon').sort((a, b) => a.y - b.y);
+    for (const b of list) if (handRemove(b)) return;
+  }
+  function tapCar(sx, sy) {
+    if (mode !== 'run' || paused || car.crash) return;
+    const x = sx / S + cam.x, y = (sy - VOY) / S + cam.y;
+    let best = null, bd = 1e9;
+    for (const b of car.model.blocks) {
+      const w = blockWorld(b);
+      // balonun görseli hücresinin üstünde durur
+      const d = b.id === 'balloon' ? Math.min(Math.hypot(x - w.x, y - w.y), Math.hypot(x - w.x, y - (w.y - 30)) - 10) : Math.hypot(x - w.x, y - w.y);
+      const reach = b.id === 'balloon' ? 30 : 24;
+      // sökülebilen parçalar, komşu çerçevelere göre hafif öncelikli
+      const score = d - (HANDS.has(b.id) ? 6 : 0);
+      if (d < reach && score < bd) { bd = score; best = b; }
+    }
+    if (best) handRemove(best);
+  }
+  cv.addEventListener('pointerdown', e => { if (mode === 'run') { e.preventDefault(); const r = cv.getBoundingClientRect(); tapCar(e.clientX - r.left, e.clientY - r.top); } });
+  addEventListener('keydown', e => { if (mode === 'run' && !paused && !e.repeat && e.key.toLowerCase() === 'x' && car && !car.crash) popBalloon(); });
   const blockPower = id => { const b = Builder.BLOCKS[id]; return b ? b.material : 'wood'; };
-  function breakBlock(key) {
+  function breakBlock(key, byHand) {
     if (!car?.model) return;
     const oldModel = car.model, broken = oldModel.blocks.find(b => b.key === key);
     if (!broken) return;
@@ -728,7 +773,7 @@
     car.x += dx * co - dy * si; car.y += dx * si + dy * co;
     const previousHP = car.blockHP || {};
     car.model = model;
-    car.lost = (car.lost || 0) + oldModel.blocks.length - model.blocks.length;
+    car.lost = (car.lost || 0) + oldModel.blocks.length - model.blocks.length - (byHand ? 1 : 0);
     car.blockHP = Object.fromEntries(model.blocks.map(b => [b.key, previousHP[b.key] == null ? b.hp : previousHP[b.key]]));
     if (!model.stats.cargo) car.cargoLost = true;
     const upg = upgMul();
@@ -740,9 +785,9 @@
     else if (mat === 'wood' || mat === 'cargo') { shed(broken, 9, 3, 1.25, { x: bx, y: by }); splinters(bx, by, 4); puffs(bx, by, 2, 9, 80); }
     else { shed(broken, 8, 3, 1.25, { x: bx, y: by }); spark(bx, by, 12, '#dfe6ea', 240); puffs(bx, by, 2, 9, 80, '#cfd6da'); }
     if (window.AudioFX) AudioFX.play(mat === 'wood' || mat === 'cargo' ? 'woodbreak' : 'metalbreak');
-    popup(bx, by - 22, broken.id === 'cargo' ? 'KARGO DÜŞTÜ!' : mat === 'cloth' ? 'PAT!' : 'PARÇA KOPTU', broken.id === 'cargo' ? '#ffb77b' : '#ffffff', 15);
+    popup(bx, by - 22, broken.id === 'cargo' ? 'KARGO DÜŞTÜ!' : mat === 'cloth' ? 'PAT!' : byHand ? 'SÖKÜLDÜ' : 'PARÇA KOPTU', broken.id === 'cargo' ? '#ffb77b' : '#ffffff', 15);
     // Kullanılmamış roket parçalanınca patlar ve komşu bloklara zarar verir.
-    if (broken.id === 'rocket' && !(car.rk && car.rk[key])) {
+    if (!byHand && broken.id === 'rocket' && !(car.rk && car.rk[key])) {
       blast(bx, by, 70, .4); spark(bx, by, 16, '#ffb347', 300); puffs(bx, by, 3, 12, 110, '#ff8a2e'); popup(bx, by - 40, 'ROKET PATLADI!', '#ffb27a', 17);
       for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (car?.model) damageBlock((broken.r + dr) * oldModel.cols + broken.c + dc, 9 * dmgMul());
     }
@@ -915,6 +960,11 @@
     updateHazards(dt);
     if (car.cargoLost) { over(); return; }
     updateBoss(dt);
+    // Geri giderken sol sınır: yolun başı; boss savaşında arenanın arka tarafı.
+    const back = arena && arena.open < .5 ? Math.max(60, arena.x0 - 500) : 60;
+    if (car.x < back) { car.x = back; car.vx = Math.max(0, car.vx); }
+    car.ceilCD = Math.max(0, (car.ceilCD || 0) - dt);
+    if (car.ceilHit && !car.ceilCD && !car.ground) { car.ceilCD = 4; popup(car.x, car.y - 70, 'UÇUŞ TAVANI', '#cfe9ff', 16); }
 
     while (nextPickup < car.x + W / S + 500) { const roll = Math.random(); while (P.blocked(nextPickup, activeLevel, 60)) nextPickup += 220; pickups.push({ x: nextPickup, used: false, kind: roll < .36 ? 'repair' : roll < .68 ? 'fuel' : 'nitro' }); nextPickup += rand(1250, 1800); }
     for (const p of pickups) if (!p.used && Math.abs(p.x - car.x) < 55 && car.y + car.model.bottom > T(p.x) - 70) {
@@ -940,9 +990,9 @@
     debris = debris.filter(d => d.life > 0); fx = fx.filter(f => f.l > 0);
     pickups = pickups.filter(p => !p.used && p.x > car.x - 500);
 
-    const lead = .29 + clamp(Math.max(0, car.vx) / 8000, 0, .11);
+    const lead = car.vx < -40 ? .55 : .29 + clamp(Math.max(0, car.vx) / 8000, 0, .11);
     const targetCamX = car.x - lead * VW / S;
-    cam.x += (targetCamX - cam.x) * Math.min(1, dt * 8);
+    cam.x += (targetCamX - cam.x) * Math.min(1, dt * (car.vx < -40 ? 3 : 8));
     cam.y += (car.y - .55 * VH / S - cam.y) * Math.min(1, dt * 4);
     cam.shake = Math.max(0, (cam.shake || 0) - dt * 19);
     if (window.AudioFX) AudioFX.updateEngine(car.rpm, speed(), mode === 'run' && !paused, car.boosting);
@@ -995,6 +1045,7 @@
     init(); bankRun = bankOn() ? Bank.startRun() : null; fireLatch = {}; mode = 'run'; paused = 0; accumulator = 0; show(null); for (const k in hc) delete hc[k];
     if (window.AudioFX) AudioFX.scene('run');
     showBanner();
+    popup(car.x + 40, car.y - 90, car.model.stats.lift ? 'Balona dokun: patlat (X)' : 'Parçaya dokun: sök', '#fff2c0', 15);
     if (car.model.stats.chUsed && car.model.stats.chUsed.length) popup(car.x + 40, car.y - 120, 'KANALLAR: ' + car.model.stats.chUsed.join(' · '), '#cfe9ff', 15);
     try { document.documentElement.requestFullscreen?.().catch(() => {}); } catch (e) {}
     try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch (e) {}

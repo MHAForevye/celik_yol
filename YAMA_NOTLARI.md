@@ -1,3 +1,12 @@
+# Çelik Yol — v14.0 yama notları
+
+- **Uçuş tavanı:** araç yerden en fazla yaklaşık 200 px yükselir (`js/physics.js` → `CEIL`). Balon kaldırması tavana doğru azalır; jet ve roket de tavanı aşamaz.
+- **Elle sökme:** oyun sırasında parçaya dokun. Balon patlar; şemsiye, roket, pervane, motorlar, kazık, yay, plaka, taret ve tamir robotu sökülür. Çerçeve, tekerlek ve kargo sökülemez. Kargoyu düşürecek ya da aracı hareketsiz bırakacak sökme engellenir. Klavyede `X` en üstteki balonu patlatır.
+- **Boss kapısı:** kapıya havada takılırsan araç geri seker, itki ve balonlar 1,6 sn kesilir, yere düşersin.
+- **Geri vites:** araç durmuşken Fren/Geri basılı tutulur. Boss arenasında geride ek alan vardır.
+
+---
+
 # Çelik Yol — v13.0 yama notları (v10 + v11 + v12 + v13 birleşik, tek yama)
 
 Bu arşiv önceki yamaları da içerir; ayrıca eklemene gerek yok.

@@ -34,7 +34,8 @@
 | Eylem | Klavye | Dokunmatik |
 |---|---|---|
 | Gaz | `↑` veya `W` | GAZ |
-| Fren | `↓` veya `S` | FREN |
+| Fren / geri (durunca basılı tut) | `↓` veya `S` | FREN/GERİ |
+| Balon patlat / parça sök | `X` (balon) veya tıkla | Parçaya dokun |
 | Burnu kaldır / indir | `←` / `→` veya `A` / `D` | ↶ / ↷ |
 | Nitro | `Shift` veya `B` | NİTRO |
 | Roket (ANA kanal; her basış tek roket) | `R` | Tasarımda roket varsa ROKET |

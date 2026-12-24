@@ -4,6 +4,8 @@
   const G = 900, SPRING = 220, DAMP = 68;
   // v13: bağımsız aygıtlar. PITCH: itkinin kütle merkezine göre kolu ne kadar döndürme verir (düşük tutulur, denge bozulmasın).
   const PITCH = .045, ROCKET_F = 1300, ROCKET_BURN = 1, FUEL_FLOOR = .35;
+  // v14: uçuş tavanı (araç tabanının yerden yüksekliği, px) ve geri vites.
+  const CEIL = 200, CEIL_SOFT = 80, REV_SPEED = 230;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
   // ---- v10: tahta atlama rampaları (arazinin parçasıdır; fizik, çizim ve zombiler aynı yüksekliği görür) ----
@@ -119,10 +121,14 @@
     const suspension = P.suspension || 1, traction = (P.traction || 1) * gripMul, steering = P.steering || 1;
     const liveWheels = model.wheels.filter(w => (c.blockHP?.[w.key] ?? 1) > 0);
     const driveCount = Math.max(1, liveWheels.length);
+    // Tavan ölçüsü uçurum çukurunu saymaz (uçurum üstünde tavan aşağı inmez).
+    const alt = ground(c.x) - chasmOffset(c.x, c.level) - (c.y + (model.bottom || 0));
+    const stalled = c.stall > 0; // boss kapısına havada çarpınca: itki ve balon kaldırması kesilir
+    if (stalled) c.stall = Math.max(0, c.stall - dt);
     // Aygıtlar: her motor / jet / pervane / roket kendi kanalına göre çalışır. Kanal 0 = Gaz tuşu.
     const devs = c.devs || (c.devs = buildDevs(model, 1)), rk = c.rk || (c.rk = {}), on = c.on || (c.on = {});
     const chIn = input.ch, fuelOk = c.fuel > 0;
-    const thrust = (d, f) => { const rx = d.x * co - d.y * si, ry = d.x * si + d.y * co, fx = co * f, fy = si * f; ax += fx; ay += fy; tq += (rx * fy - ry * fx) * PITCH; };
+    const thrust = (d, f) => { if (stalled) return; const rx = d.x * co - d.y * si, ry = d.x * si + d.y * co, fx = co * f, fy = si * f; ax += fx; ay += fy; tq += (rx * fy - ry * fx) * PITCH; };
     let drivePower = 0, share = 0, burnAdd = 0, anyDrive = false, fanSum = 0;
     for (const d of devs) {
       let active = false;
@@ -136,6 +142,13 @@
       if (active && (d.kind === 'engine' || d.kind === 'air')) anyDrive = true;
     }
     c.driving = anyDrive;
+    // Geri vites: araç neredeyse durmuşken (ya da geri giderken) Fren basılı tutulur.
+    const forward = c.vx * co + c.vy * si;
+    const reversing = !!input.brake && !input.gas && forward < 25 && fuelOk;
+    let revPower = 0;
+    if (reversing && liveWheels.length) for (const d of devs) if (d.kind === 'engine' && (c.blockHP?.[d.key] ?? 1) > 0) revPower += d.power;
+    const revRoom = clamp((REV_SPEED + forward) / 60, 0, 1);
+    c.reversing = reversing;
     for (const w of liveWheels) {
       const rx = w.x * co - w.y * si, ry = w.x * si + w.y * co;
       const wx = c.x + rx, wy = c.y + ry, pen = wy + w.radius - ground(wx);
@@ -152,17 +165,21 @@
       const grip = traction * (.48 + .62 * wear) * (w.id === 'bigwheel' ? 1.22 : 1);
       const drive = drivePower > 0 ? Math.min(drivePower / driveCount, Fn * grip * 1.15) : 0;
       const brake = (input.brake ? 2.25 : .16) * (.45 + .55 * gripMul);
-      const Ft = drive - brake * vt;
+      const Ft = reversing && revPower > 0 ? -Math.min(revPower * .65 / driveCount, Fn * grip) * revRoom - .16 * vt : drive - brake * vt;
       ax += Fn * nx + Ft * tx; ay += Fn * ny + Ft * ty;
       tq += rx * Fn * ny - ry * Fn * nx + .25 * (rx * Ft * ty - ry * Ft * tx);
       c.wr += vt / Math.max(8, w.radius) * dt;
       if (vn < -235) landingImpulse = Math.max(landingImpulse, -vn);
     }
     // Pervane: toplam itki (ANA kanalda sürekli, kanallıysa düğmeyle). Uçak/jet/roket itkisi yukarıdaki döngüde konumundan uygulanır.
-    if (fanSum > 0) { ax += co * fanSum * (fanSum > 200 ? .7 : 1); ay += si * fanSum * .28; }
+    if (fanSum > 0 && !stalled && !reversing) { ax += co * fanSum * (fanSum > 200 ? .7 : 1); ay += si * fanSum * .28; }
     // Balonlar yukarı çeker; hızlı yükselişte hava direnci devreye girer. Şemsiye düşüşü yavaşlatır.
     const lift = model.stats.lift || 0, chute = model.stats.chute || 0;
-    if (lift > 0) { ay -= lift * 260; if (c.vy < 0) ay -= c.vy * lift * .8; }
+    // Balon kaldırması tavana yaklaştıkça sıfıra iner.
+    const air = clamp((CEIL - alt) / CEIL_SOFT, 0, 1);
+    if (lift > 0 && !stalled) { ay -= lift * 260 * air; if (c.vy < 0) ay -= c.vy * lift * .8; }
+    // Tekerleği/motoru çekmeyen (balon, jet, pervane) araçlar da hafifçe geri süzülebilir.
+    if (reversing && !(revPower > 0 && wheelContacts) && forward > -REV_SPEED * .6) ax -= 700;
     if (chute > 0 && c.vy > 0) ay -= chute * 5 * c.vy;
     // Her gövde bloğunun dört köşesi zemine karşı kontrol edilir. Teker blokları kendi temasını yapar.
     for (const b of model.blocks) {
@@ -204,7 +221,8 @@
     c.ground = contacts > 0;
     if (landingImpulse > 0) c.impact = Math.max(c.impact || 0, landingImpulse);
     if (anyDrive) c.fuel = Math.max(0, c.fuel - dt * ((FUEL_FLOOR + (1 - FUEL_FLOOR) * Math.min(1, share)) + burnAdd));
-    if (input.boost && c.boost > 0) { ax += co * (P.boost || 600); ay += si * (P.boost || 600); c.boost = Math.max(0, c.boost - dt); c.boosting = true; }
+    else if (reversing) c.fuel = Math.max(0, c.fuel - dt * FUEL_FLOOR);
+    if (input.boost && c.boost > 0 && !stalled) { ax += co * (P.boost || 600); ay += si * (P.boost || 600); c.boost = Math.max(0, c.boost - dt); c.boosting = true; }
     else c.boosting = false;
     const steer = (input.tr ? 1 : 0) - (input.tl ? 1 : 0);
     tq += steer * (contacts ? 1700 : 4400) * steering;
@@ -212,6 +230,10 @@
     ay += Math.min(180, Math.abs(c.vx) * .18);
     ay -= c.vy * Math.abs(c.vy) * .000035;
     c.vx += ax / mass * dt; c.vy += ay / mass * dt;
+    // Sert tavan: yükselme hızı tavanda söner; tavanın üstünde araç aşağı bastırılır.
+    c.ceilHit = false;
+    if (alt > CEIL - 30 && c.vy < 0) { c.vy *= Math.max(0, 1 - 14 * dt); c.ceilHit = true; }
+    if (alt > CEIL) { if (c.vy < 0) c.vy = 0; c.vy += Math.min(420, (alt - CEIL) * 9) * dt; c.ceilHit = true; }
     c.w += tq / inertia * dt;
     c.w *= 1 - (c.ground ? 2.8 : 1.25) * dt;
     c.x += c.vx * dt; c.y += c.vy * dt; c.a += c.w * dt;
@@ -219,5 +241,5 @@
     if (!Number.isFinite(c.x + c.y + c.vx + c.vy + c.a + c.w)) return { hits: [], invalid: true };
     return { hits, contacts, landingImpulse };
   }
-  g.Physics = { T, step, rampOffset, rampList, chasmAt, chasmList, chasmOffset, inPit, blocked, buildDevs, fireRocket, rocketsLeft, ROCKET_BURN };
+  g.Physics = { CEIL, T, step, rampOffset, rampList, chasmAt, chasmList, chasmOffset, inPit, blocked, buildDevs, fireRocket, rocketsLeft, ROCKET_BURN };
 })(typeof window !== 'undefined' ? window : globalThis);
