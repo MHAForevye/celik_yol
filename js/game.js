@@ -33,7 +33,12 @@
   } catch (e) { sv = defaults; }
   const store = () => { try { localStorage.setItem('zy', JSON.stringify(sv)); } catch (e) {} };
   if (window.AudioFX) { AudioFX.setEnabled(sv.cfg.sound !== false); AudioFX.setMusic(sv.cfg.music !== false); }
-  const cost = k => Math.round(UP[k][1] * 1.55 ** sv.lv[k]);
+  // Banka bağlıyken bakiye ve garaj seviyeleri FOREVYE NEXUS'tan gelir; bağlı değilken yerel kayıt kullanılır.
+  const bankOn = () => !!(window.Bank && Bank.connected());
+  const bal = () => bankOn() ? Bank.balance() : sv.coins;
+  const lvOf = k => bankOn() ? Math.max(0, Math.min(10, Number(Bank.levels()[k]) || 0)) : sv.lv[k];
+  const cost = k => Math.round(UP[k][1] * 1.55 ** lvOf(k));
+  let bankRun = null, spending = false;
 
   let mode = 'menu', paused = 0, inp = {}, mapReturn = 'menu';
   let activeLevel = null, buildLevel = null, buildReturn = 'levels', editGrid = null, selectedBlock = 'wood', buildUndo = [], buildRedo = [], buildPointerDown = false, lastPaintCell = '', lastCheck = null, hoverCell = null;
@@ -101,11 +106,11 @@
     const [cols, rows] = gridDims(level);
     return Builder.normalizeChans(level ? sv.chans[level.id] : null, grid, cols, rows);
   }
-  const upgMul = () => (1 + .12 * sv.lv.engine) * (1 + .055 * sv.lv.transmission);
+  const upgMul = () => (1 + .12 * lvOf('engine')) * (1 + .055 * lvOf('transmission'));
 
   function init() {
     inp = {};
-    const l = sv.lv, [cols, rows] = gridDims(activeLevel), rules = { cols, rows };
+    const l = Object.fromEntries(Object.keys(UP).map(k => [k, lvOf(k)])), [cols, rows] = gridDims(activeLevel), rules = { cols, rows };
     let grid = loadGrid(activeLevel), chans = loadChans(activeLevel, grid), check = Builder.validate(grid, { cols, rows, chans });
     if (!check.valid) { grid = Builder.defaultGrid(cols, rows); chans = Builder.emptyChans(cols, rows); check = Builder.validate(grid, { cols, rows, chans }); }
     const model = Builder.compile(check.mainGrid, { cols, rows, chans }), st = model.stats;
@@ -159,7 +164,7 @@
   const blockWorld = b => { const co = Math.cos(car.a), si = Math.sin(car.a); return { x: car.x + b.x * co - b.y * si, y: car.y + b.x * si + b.y * co }; };
   const dmgMul = () => {
     const protection = 1 - Math.min(.35, (car.model?.stats.shield || 0) * .09);
-    return (1 - .055 * sv.lv.armor) / Math.max(.55, car.model?.stats?.armorMul || 1) * protection;
+    return (1 - .055 * lvOf('armor')) / Math.max(.55, car.model?.stats?.armorMul || 1) * protection;
   };
   const CHUNK_STYLE = {
     wood:  { mat: 'wood', kinds: ['plank', 'plank', 'splint', 'splint'], cols: [['#e0a35a', '#8a5522'], ['#b87a33', '#6a3f16'], ['#cf9548', '#7a4a1c']] },
@@ -763,7 +768,7 @@
   function damageCar(amount, source = 'impact', impactX = car.x + 20) {
     if (amount <= 0 || !car || mode !== 'run') return;
     const protection = 1 - Math.min(.35, (car.model?.stats.shield || 0) * .09);
-    const reduction = (1 - .055 * sv.lv.armor) / Math.max(.55, car.model?.stats?.armorMul || 1);
+    const reduction = (1 - .055 * lvOf('armor')) / Math.max(.55, car.model?.stats?.armorMul || 1);
     const d = amount * reduction * protection;
     if (window.AudioFX) AudioFX.play(source === 'door' ? 'warning' : 'impact');
     if (cam) cam.shake = Math.max(cam.shake || 0, source === 'door' ? 3.5 : 4.5);
@@ -862,7 +867,7 @@
     for (let k = 0; k <= 6; k++) { const kk = k === 0 ? 'rocket' : 'c' + k, down = !!inp[kk]; if ((down && !car.chPrev[k]) || fireLatch[kk]) launchRocket(k); fireLatch[kk] = 0; car.chPrev[k] = down; }
     const stepIn = { gas: inp.gas, brake: inp.brake, tl: inp.tl, tr: inp.tr, boost: inp.boost, ch: chIn };
     for (let i = 0; i < 4; i++) {
-      const result = P.step(car, stepIn, dt / 4, { boost: car.boostPower, suspension: 1 + .11 * sv.lv.suspension, traction: 1 + .1 * sv.lv.tires, steering: 1 + .035 * sv.lv.tires });
+      const result = P.step(car, stepIn, dt / 4, { boost: car.boostPower, suspension: 1 + .11 * lvOf('suspension'), traction: 1 + .1 * lvOf('tires'), steering: 1 + .035 * lvOf('tires') });
       if (result?.invalid) { car.crash = true; break; }
       for (const hit of (result?.hits || [])) damageBlock(hit.key, hit.amount);
     }
@@ -881,7 +886,7 @@
     refreshChannelHud();
     landingCD = Math.max(0, landingCD - dt);
     car.doorThreat = Math.max(0, (car.doorThreat || 0) - dt * 1.8);
-    if (car.impact > 180 && landingCD <= 0) { damageCar(Math.min(16, (car.impact - 150) * .025 / (1 + .14 * sv.lv.suspension)), 'impact', car.x + 12); cam.shake = Math.max(cam.shake || 0, Math.min(8, car.impact * .018)); puffs(car.x, car.y + 18, 3, 10, 120); stars(car.x, car.y + 8, 3, 160); landingCD = .55; }
+    if (car.impact > 180 && landingCD <= 0) { damageCar(Math.min(16, (car.impact - 150) * .025 / (1 + .14 * lvOf('suspension'))), 'impact', car.x + 12); cam.shake = Math.max(cam.shake || 0, Math.min(8, car.impact * .018)); puffs(car.x, car.y + 18, 3, 10, 120); stars(car.x, car.y + 8, 3, 160); landingCD = .55; }
     car.impact *= .35;
     smokeClock -= dt;
     if (car.health < 34 && smokeClock <= 0 && fx.length < FXMAX - 20) {
@@ -987,7 +992,7 @@
   }
   function play() {
     if (window.AudioFX) AudioFX.unlock();
-    init(); fireLatch = {}; mode = 'run'; paused = 0; accumulator = 0; show(null); for (const k in hc) delete hc[k];
+    init(); bankRun = bankOn() ? Bank.startRun() : null; fireLatch = {}; mode = 'run'; paused = 0; accumulator = 0; show(null); for (const k in hc) delete hc[k];
     if (window.AudioFX) AudioFX.scene('run');
     showBanner();
     if (car.model.stats.chUsed && car.model.stats.chUsed.length) popup(car.x + 40, car.y - 120, 'KANALLAR: ' + car.model.stats.chUsed.join(' · '), '#cfe9ff', 15);
@@ -1009,7 +1014,10 @@
     // Tasarruf bonusu: araç maliyeti bölüm bütçesinin altında kaldıysa tasarım ödüllendirilir (kısıtlama değildir).
     const thrift = !!(campaign && succeeded && car.initialCost <= (activeLevel.budget?.coins ?? 0));
     const earned = (campaign ? (succeeded ? 100 + stars * 35 + bonusCoins : Math.floor(dist * .45) + bonusCoins) : Math.floor(dist * 1.15) + bonusCoins) + (thrift ? 40 : 0);
-    sv.coins += earned; sv.best = Math.max(sv.best, km); sv.condition = Math.max(60, car.health); store(); mode = 'over'; paused = 0;
+    const run = bankRun; bankRun = null;
+    const toBank = !!run && bankOn();
+    if (!toBank && !bankOn()) sv.coins += earned;
+    sv.best = Math.max(sv.best, km); sv.condition = Math.max(60, car.health); store(); mode = 'over'; paused = 0;
     if (window.AudioFX) { AudioFX.play(succeeded ? 'success' : 'fail'); AudioFX.scene('menu'); }
     vibrate([60, 40, 90]);
     const lost = car.lost || 0;
@@ -1023,9 +1031,18 @@
       <div class="stars" role="img" aria-label="${stars} yıldız">${[0, 1, 2].map(i => icon('star', i < stars ? 'on' : '')).join('')}</div>
       ${isRecord ? '<div class="record">Yeni rekor!</div>' : ''}${thrift ? '<div class="record" style="background:linear-gradient(#a6ee5c,#4fa51c);border-color:#2f6a0b;text-shadow:0 .09em 0 #2f6a0b">Tasarruf bonusu +40 FN</div>' : ''}
       <div class="res-grid">${tile('Mesafe', km + ' m')}${tile('Rekor', sv.best + ' m')}${tile('Ezilen zombi', kills)}${tile('En iyi kombo', 'x' + Math.max(1, bestCombo))}${tile('Kopan parça', lost)}${tile('Etkisiz nişancı', nestKills)}${tile('Takla', flipTotal)}${tile('Patlama', boomCount)}${tile('Kazanç', earned + ' FN')}</div>
-      <p class="bal">Bakiye <b>${sv.coins} FN</b></p>
+      <p class="bal" id="resBal">${toBank ? 'Kazanç bankaya yazılıyor…' : bankOn() ? 'Bu turun kazancı bankaya yazılamadı.' : 'Bakiye <b>' + sv.coins + ' FN</b>'}</p>
       <div class="res-actions">${mainAction}${campaign ? `<button id="again" class="btn blue">${icon('restart')}Baştan dene</button>` : ''}<button id="levelResults" class="btn blue">${icon('map')}Bölümler</button><button id="home" class="btn cream">${icon('home')}Ana menü</button></div></div>`;
     show('over');
+    if (toBank) {
+      const line = $('resBal');
+      Bank.finishRun(run, earned).then(r => {
+        if (!line.isConnected) { if (!r.ok) Bank.toast(r.message); return; }
+        if (!r.ok) { line.textContent = r.message; return; }
+        const note = r.limit === 'daily' ? ' (günlük kazanç sınırı)' : r.limit ? ' (tur sınırı)' : '';
+        line.textContent = `Bankaya +${r.credited} FN${note} · Banka bakiyesi ${Bank.balance()} FN`;
+      });
+    }
   }
   function showLevelSelect() {
     mode = 'levels'; activeLevel = null;
@@ -1215,8 +1232,8 @@
     const health = clamp(sv.condition, 0, 100), repairCost = Math.max(0, Math.round((100 - health) * .72));
     const progressEntries = Object.values(sv.progress || {});
     const completed = progressEntries.filter(v => v?.completed).length, stars = progressEntries.reduce((n, v) => n + clamp(v?.stars || 0, 0, 3), 0);
-    const upgrades = Object.keys(UP).map(k => `<div class="shop-card"><b>${UP[k][0]}</b><small>${UP[k][2]}</small><span class="level">Seviye ${sv.lv[k]} / 10</span><button class="btn sm ${sv.lv[k] >= 10 ? 'cream' : ''}" data-u="${k}" ${sv.lv[k] >= 10 || sv.coins < cost(k) ? 'disabled' : ''}>${sv.lv[k] >= 10 ? 'Maksimum' : cost(k) + ' FN · Yükselt'}</button></div>`).join('');
-    $('garage').innerHTML = `<div class="page"><header class="page-head"><button id="home" class="rbtn" aria-label="Ana menü">${icon('back')}</button><div class="sign"><b>Garaj</b></div><span class="pill star">${sv.coins} FN</span></header>
+    const upgrades = Object.keys(UP).map(k => `<div class="shop-card"><b>${UP[k][0]}</b><small>${UP[k][2]}</small><span class="level">Seviye ${lvOf(k)} / 10</span><button class="btn sm ${lvOf(k) >= 10 ? 'cream' : ''}" data-u="${k}" ${lvOf(k) >= 10 || bal() < cost(k) ? 'disabled' : ''}>${lvOf(k) >= 10 ? 'Maksimum' : cost(k) + ' FN · Yükselt'}</button></div>`).join('');
+    $('garage').innerHTML = `<div class="page"><header class="page-head"><button id="home" class="rbtn" aria-label="Ana menü">${icon('back')}</button><div class="sign"><b>Garaj</b></div><span class="pill star">${bankOn() ? 'Banka · ' : ''}${bal()} FN</span></header>
       <div class="page-body"><div class="garage-grid"><section class="panel garage-car"><canvas id="gc" role="img" aria-label="Kayıtlı araç tasarımın"></canvas>
         <div class="stat-line"><span>Gövde dayanımı</span><div class="mini-bar"><i style="width:${health}%"></i></div><b>${Math.round(health)}%</b></div>
         <div class="stat-line"><span>En iyi mesafe</span><b>${sv.best} m</b></div>
@@ -1224,7 +1241,7 @@
         <div class="stat-line"><span>Tekerlek · güç</span><b>${s.wheels} · ${Math.round(s.power + s.air)}</b></div>
         <div class="stat-line"><span>Bölüm · yıldız</span><b>${completed}/${Levels.WORLD.length} · ${stars}/${Levels.WORLD.length * 3}</b></div></section>
         <section><div class="shop-grid">${upgrades}</div></section></div>
-        <div class="garage-actions"><button id="repairCar" class="btn" ${repairCost === 0 || sv.coins < repairCost ? 'disabled' : ''}>${icon('wrench')}Onarım · ${repairCost} FN</button><button id="garageBuild" class="btn blue">${icon('wrench')}Tasarımı düzenle</button><button id="go" class="btn lg">${icon('play')}Oyuna dön</button></div>
+        <div class="garage-actions"><button id="repairCar" class="btn" ${repairCost === 0 || bal() < repairCost ? 'disabled' : ''}>${icon('wrench')}Onarım · ${repairCost} FN</button><button id="garageBuild" class="btn blue">${icon('wrench')}Tasarımı düzenle</button><button id="go" class="btn lg">${icon('play')}Oyuna dön</button></div>
         <small class="garage-note">Parçaların kütlesi, yerleşimi ve sayısı sürüş fiziğini doğrudan etkiler. Tasarımın her bölüm için ayrı saklanır.</small></div></div>`;
     show('garage'); drawVehiclePreview($('gc'), model);
   }
@@ -1286,6 +1303,35 @@
   buildRoot.addEventListener('pointercancel', finishBuildPointer);
   buildRoot.addEventListener('lostpointercapture', finishBuildPointer);
 
+  // ---- Harcamalar ----
+  async function bankSpend(action) {
+    if (spending) return;
+    spending = true;
+    try { await action(); return true; }
+    catch (e) { Bank.toast(e.message); return false; }
+    finally { spending = false; if (mode === 'garage') garage(); }
+  }
+  const repaired = () => { sv.condition = 100; if (car) { car.health = 100; car.crash = false; } store(); };
+  async function repairCar() {
+    const condition = clamp(sv.condition, 0, 100), fee = Math.max(0, Math.round((100 - condition) * .72));
+    if (fee <= 0 || fee > bal()) return;
+    if (bankOn()) { await bankSpend(async () => { await Bank.spendRepair(condition); repaired(); }); return; }
+    sv.coins -= fee; repaired(); garage();
+  }
+  function buyUpgrade(k) {
+    const level = lvOf(k), price = cost(k);
+    if (level >= 10 || bal() < price) return;
+    if (bankOn()) { bankSpend(() => Bank.spendUpgrade(k, level)); return; }
+    sv.coins -= price; sv.lv[k]++; store(); garage();
+  }
+  function paintBank() {
+    const btn = $('bankBtn'); if (!btn) return;
+    const on = bankOn();
+    btn.textContent = on ? `Banka · @${Bank.username()} · ${Bank.balance().toLocaleString('tr-TR')} FN` : 'Bankaya bağlan';
+    $('bankOff').classList.toggle('hide', !on);
+  }
+  if (window.Bank) Bank.onChange(() => { paintBank(); if (mode === 'garage') garage(); });
+
   document.addEventListener('click', e => {
     const el = e.target.closest('button'); if (!el) return;
     const id = el.id, upgrade = el.dataset.u, cfg = el.dataset.cfg;
@@ -1312,13 +1358,15 @@
     else if (id === 'opts') settings();
     else if (id === 'mapBtn' || id === 'pauseMap' || id === 'resultMap') mapScreen();
     else if (id === 'mapBack') { if (mapReturn === 'pause') { mode = 'pause'; paused = 1; show('pause'); } else if (mapReturn === 'over') { mode = 'over'; show('over'); } else prepMenu(); }
-    else if (id === 'repairCar') { const fee = Math.max(0, Math.round((100 - clamp(sv.condition, 0, 100)) * .72)); if (fee <= sv.coins && fee > 0) { sv.coins -= fee; sv.condition = 100; if (car) { car.health = 100; car.crash = false; } store(); garage(); } }
+    else if (id === 'repairCar') repairCar();
     else if (id === 'settingsBack' || id === 'home') prepMenu();
     else if (id === 'resume') { paused = 0; mode = 'run'; show(null); }
     else if (id === 'editBuild' && activeLevel) showBuild(activeLevel, 'pause');
     else if (id === 'garageBuild') showBuild(Levels.byId[sv.selectedLevel] || Levels.WORLD[0], 'levels');
     else if (id === 'quit') { paused = 0; prepMenu(); }
-    else if (upgrade && sv.lv[upgrade] < 10 && sv.coins >= cost(upgrade)) { sv.coins -= cost(upgrade); sv.lv[upgrade]++; store(); garage(); }
+    else if (upgrade) buyUpgrade(upgrade);
+    else if (id === 'bankBtn') { if (bankOn()) Bank.refresh(); else if (window.Bank) Bank.link(); }
+    else if (id === 'bankOff') Bank.unlink();
     else if (cfg) { sv.cfg[cfg] = !sv.cfg[cfg]; if (cfg === 'sound' && window.AudioFX) AudioFX.setEnabled(sv.cfg.sound); if (cfg === 'music' && window.AudioFX) AudioFX.setMusic(sv.cfg.music); store(); settings(); }
     else if (id === 'pa') { paused = 1; mode = 'pause'; show('pause'); }
   });
@@ -1513,4 +1561,5 @@
     },
   };
   init(); show('menu'); requestAnimationFrame(loop);
+  paintBank(); if (window.Bank) Bank.init();
 })();

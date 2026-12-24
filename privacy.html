@@ -17,17 +17,20 @@
 <body><main>
 <a class="back" href="index.html">← Oyuna dön</a>
 <h1>Gizlilik Politikası</h1>
-<small>Son güncelleme: 3 Aralık 2026 · Uygulama: Çelik Yol: Zombi Teslimat</small>
+<small>Son güncelleme: 24 Aralık 2026 · Uygulama: Çelik Yol: Zombi Teslimat</small>
 
 <h2>Özet</h2>
-<div class="box"><p>Çelik Yol: Zombi Teslimat kişisel veri toplamaz, reklam/analiz amacıyla takip yapmaz ve oyun verilerini bir sunucuya göndermez. Hesap oluşturulması gerekmez.</p></div>
+<div class="box"><p>Çelik Yol: Zombi Teslimat reklam veya analiz takibi yapmaz. Banka bağlanmadan oynandığında hesap gerekmez ve oyun verileri sunucuya gönderilmez.</p></div>
+
+<h2>İsteğe bağlı FOREVYE NEXUS banka bağlantısı</h2>
+<p>"Bankaya bağlan" seçeneğini kullanırsan oyun, FOREVYE NEXUS sunucusuna tur kazançlarını ve garaj harcamalarını gönderir; kullanıcı adını, FN bakiyeni ve garaj seviyelerini alır. Bağlantı anahtarı cihazında saklanır. Bağlantıyı ana menüden kesebilirsin. Banka hareketleri hesabında kayıtlı kalır.</p>
 
 <h2>Cihazınızda saklanan veriler</h2>
-<p>Oyun; kredi bakiyesini, bölüm ilerlemesini ve yıldızları, araç tasarımlarını, garaj yükseltmelerini, araç durumunu ve tercihleri tarayıcının yerel depolama alanında (<code>localStorage</code>, <code>zy</code> anahtarı) saklar. Bu veriler yalnızca oyunun çalıştığı cihaz/tarayıcı profilinde bulunur; başka cihazlarla eşitlenmez ve geliştiriciye gönderilmez.</p>
+<p>Oyun; kredi bakiyesini, bölüm ilerlemesini ve yıldızları, araç tasarımlarını, garaj yükseltmelerini, araç durumunu ve tercihleri tarayıcının yerel depolama alanında (<code>localStorage</code>, <code>zy</code> anahtarı) saklar. Bu veriler yalnızca oyunun çalıştığı cihaz/tarayıcı profilinde bulunur; başka cihazlarla eşitlenmez; banka bağlantısı kullanılırsa yalnızca yukarıda sayılan bilgiler sunucuya gider.</p>
 <p>Tarayıcı site verilerini temizlemek veya uygulama verilerini kaldırmak yerel oyun kayıtlarını silebilir.</p>
 
 <h2>Ağ erişimi ve çevrimdışı kullanım</h2>
-<p>Oyun dosyaları ilk yüklemede barındırıldığı web adresinden alınır. Service Worker, oyunun HTML, CSS, JavaScript ve ikon dosyalarını çevrimdışı kullanım için cihazda önbelleğe alır. Oyun içinde üçüncü taraf CDN, reklam ağı, analiz SDK'sı veya oyun sunucusu bulunmaz.</p>
+<p>Oyun dosyaları ilk yüklemede barındırıldığı web adresinden alınır. Service Worker, oyunun HTML, CSS, JavaScript ve ikon dosyalarını çevrimdışı kullanım için cihazda önbelleğe alır. Oyun içinde üçüncü taraf CDN, reklam ağı, analiz SDK'sı bulunmaz; sunucu yalnızca isteğe bağlı banka bağlantısında kullanılır.</p>
 
 <h2>İzinler</h2>
 <p>Oyun konum, kamera, mikrofon, kişiler veya fotoğraflara erişim istemez. Titreşim desteği yalnızca oyun içi geri bildirim içindir ve Ayarlar ekranından kapatılabilir. Uygulamayı ana ekrana ekleme/yükleme özelliği tarayıcı veya işletim sisteminin kendi akışını kullanır.</p>
@@ -40,17 +43,20 @@
 
 <hr style="border:0;border-top:1px solid #2c3a44;margin:34px 0">
 <h1>Privacy Policy</h1>
-<small>Last updated: December 3, 2026 · App: Çelik Yol: Zombie Delivery</small>
+<small>Last updated: December 24, 2026 · App: Çelik Yol: Zombie Delivery</small>
 
 <h2>Summary</h2>
-<div class="box"><p>Çelik Yol: Zombi Teslimat does not collect personal data, use advertising or analytics tracking, or send gameplay data to a server. No account is required.</p></div>
+<div class="box"><p>Çelik Yol: Zombie Delivery uses no advertising or analytics tracking. Without a bank connection no account is required and no gameplay data is sent to a server.</p></div>
+
+<h2>Optional FOREVYE NEXUS bank connection</h2>
+<p>If you choose to connect, the game sends run earnings and garage purchases to the FOREVYE NEXUS server and receives your username, FN balance and garage levels. A connection token is stored on your device. You can disconnect from the main menu. Transactions remain recorded in your account.</p>
 
 <h2>Data stored on your device</h2>
-<p>The game stores credits, level progress and stars, vehicle blueprints, garage upgrades, vehicle condition, and preferences in the browser's local storage (<code>localStorage</code>, key <code>zy</code>). This information remains in the local browser profile, is not synchronized to other devices, and is not sent to the developer.</p>
+<p>The game stores credits, level progress and stars, vehicle blueprints, garage upgrades, vehicle condition, and preferences in the browser's local storage (<code>localStorage</code>, key <code>zy</code>). This information remains in the local browser profile. With a bank connection, only the data listed above is sent to the server.</p>
 <p>Clearing browser site data or removing app data may erase local game progress.</p>
 
 <h2>Network access and offline play</h2>
-<p>Game files are initially loaded from the website hosting the app. The Service Worker caches the game's HTML, CSS, JavaScript, and icon files for offline use. The game does not include third-party CDNs, advertising networks, analytics SDKs, or a game server.</p>
+<p>Game files are initially loaded from the website hosting the app. The Service Worker caches the game's HTML, CSS, JavaScript, and icon files for offline use. The game does not include third-party CDNs, advertising networks, or analytics SDKs; a server is used only for the optional bank connection.</p>
 
 <h2>Permissions</h2>
 <p>The game does not request access to location, camera, microphone, contacts, or photos. Vibration is used only for in-game feedback and can be disabled in Settings. Installation to the home screen uses the browser or operating system's own flow.</p>

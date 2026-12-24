@@ -104,6 +104,10 @@
     <button id="opts" class="round-lbl"><span class="rbtn blue"><svg class="ic"><use href="#i-gear"/></svg></span><em>Ayarlar</em></button>
   </div>
   <button id="install" class="btn sm blue hide"><svg class="ic"><use href="#i-download"/></svg>Uygulamayı yükle</button>
+  <div style="display:flex;gap:.6rem;flex-wrap:wrap;justify-content:center">
+    <button id="bankBtn" class="btn sm blue">Bankaya bağlan</button>
+    <button id="bankOff" class="btn sm cream hide">Bağlantıyı kes</button>
+  </div>
   <small id="rot" class="hint hide">↻ En iyi deneyim için telefonu yatay çevir</small>
   <small class="hint keys">Klavye: ↑ gaz · ↓ fren · ←/→ denge · Shift nitro · R roket · 1-6 kanallar</small>
   <div class="menu-links"><a href="privacy.html">Gizlilik Politikası</a><span>·</span><span>v13.0</span></div>
@@ -148,6 +152,7 @@
 <script src="js/weather.js"></script>
 <script src="js/bosses.js"></script>
 <script src="js/bossart.js"></script>
+<script src="js/bank.js"></script>
 <script src="js/game.js"></script>
 <script>if ("serviceWorker" in navigator && location.protocol !== "file:") addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
 </body>
